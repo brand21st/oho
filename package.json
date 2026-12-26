@@ -7,13 +7,18 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node --import tsx --conditions=@easybook/source scripts/dev.ts",
+    "seed": "pnpm --filter @easybook/api seed",
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "e2e": "turbo run e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "tsx": "4.23.16",
     "turbo": "2.11.17",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
