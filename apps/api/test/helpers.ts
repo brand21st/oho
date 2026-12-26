@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { seedDemo } from '@easybook/db'
 import { createTestDb, type TestDb } from '@easybook/db/testing'
+import { indiaToday } from '@easybook/domain'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { sql } from 'drizzle-orm'
 import { Redis } from 'ioredis'
@@ -20,10 +21,14 @@ export interface TestApp {
 }
 
 /** An API with demo stays. Each test app has its own database and Redis prefix. */
-export async function startTestApp(options: { redisUrl?: string } = {}): Promise<TestApp> {
+export async function startTestApp(
+  options: { redisUrl?: string; now?: Date } = {},
+): Promise<TestApp> {
+  const now = options.now ?? NOW
+  const today = indiaToday(now)
   const db = await createTestDb()
-  await seedDemo(db.owner, '2027-01-04')
-  await db.app.execute(sql`select refresh_stay_index('2027-01-04')`)
+  await seedDemo(db.owner, today)
+  await db.app.execute(sql`select refresh_stay_index(${today})`)
   const config: ApiConfig = {
     databaseUrl: db.appUrl,
     redisUrl: options.redisUrl ?? REDIS_URL,
@@ -31,7 +36,7 @@ export async function startTestApp(options: { redisUrl?: string } = {}): Promise
     port: 0,
     host: '127.0.0.1',
   }
-  const api = await createApi(config, { clock: { now: () => NOW }, logger: false })
+  const api = await createApi(config, { clock: { now: () => now }, logger: false })
   await api.init()
   await api.getHttpAdapter().getInstance().ready()
   return {

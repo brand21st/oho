@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import {
   type AmenityKey,
   AppError,
+  type DatedPrice,
   isStaySlug,
   type PropertyKind,
   type RoomPrice,
@@ -14,9 +15,10 @@ import {
   type StayResults,
   type StaySummary,
   type TonightOffer,
+  type UnavailableReason,
 } from '@easybook/contracts'
 import type { Db } from '@easybook/db'
-import { indiaToday } from '@easybook/domain'
+import { assertBookableStay, daysBetween, indiaToday } from '@easybook/domain'
 import { Inject, Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { CLOCK, type Clock } from '../common/clock.js'
@@ -26,9 +28,14 @@ import { StaysCache } from './stays.cache.js'
 
 const LIST_LIMIT = 60 // for the home page; the results page has pages of its own
 
-export interface StaySearch {
-  where?: string
+/** Both dates or neither. Prices and rooms are then those of that stay. */
+export interface StayDates {
   guests?: number
+  checkIn?: string
+  checkOut?: string
+}
+export interface StaySearch extends StayDates {
+  where?: string
   kind?: PropertyKind
   category?: StayCategory
 }
@@ -54,6 +61,12 @@ export interface SearchRow extends CardRow, PriceColumns {
   trending: boolean
   /** In the last 7 days. */
   views: number
+  /** With dates, the price columns above hold the nightly price of the stay. */
+  dated?: DatedPrice
+}
+interface TotalColumns extends Record<string, unknown> {
+  total_paise: string
+  usual_paise: string
 }
 interface DetailRow extends CardRow {
   description: string
@@ -83,11 +96,11 @@ export class StaysService {
 
   /** The results page: the first `page` pages of stays, and what every filter option would give. */
   async results(
-    filters: StayFilters & Pick<StaySearch, 'where' | 'guests'>,
+    filters: StayFilters & Omit<StaySearch, 'kind' | 'category'>,
     page: number,
   ): Promise<StayResults> {
-    const { where, guests } = filters
-    const rows = await this.search({ where, guests })
+    const { where, guests, checkIn, checkOut } = filters
+    const rows = await this.search({ where, guests, checkIn, checkOut })
     const found = sortStays(
       rows.filter((row) => matches(row, filters)),
       filters.sort,
@@ -102,7 +115,7 @@ export class StaysService {
   async prices(search: StaySearch): Promise<StayPrice[]> {
     return (await this.search(search)).map((row) => ({
       slug: row.slug,
-      ...toPrices(row),
+      ...(row.dated ? datedPrices(row.dated) : { ...toPrices(row), dated: null }),
     }))
   }
 
@@ -130,14 +143,41 @@ export class StaysService {
     }
   }
 
-  async roomPrices(slug: string): Promise<RoomPrice[]> {
+  async roomPrices(slug: string, search: StayDates): Promise<RoomPrice[]> {
     if (!isStaySlug(slug)) throw notFound()
+    const stay = this.readDates(search)
+    if (stay) return this.datedRoomPrices(slug, stay)
     const rooms = await this.rooms(slug)
     if (rooms.length === 0) throw notFound()
     return rooms.map((room) => ({
       listingId: room.listing_id,
       ...toPrices(room),
+      dated: null,
+      unavailable: null,
     }))
+  }
+
+  private async datedRoomPrices(slug: string, stay: Stay): Promise<RoomPrice[]> {
+    const { checkIn, checkOut, guests } = stay
+    const now = this.clock.now().toISOString()
+    const rooms = await this.db.execute<
+      TotalColumns & { listing_id: string; reason: UnavailableReason | null; min_nights: number }
+    >(sql`select * from rooms_for_dates(${slug}, ${checkIn}, ${checkOut}, ${guests}, ${now})`)
+    if (rooms.length === 0) throw notFound()
+    return rooms.map((room) => ({
+      listingId: room.listing_id,
+      ...datedPrices(toDated(room, stay)),
+      unavailable: room.reason && { reason: room.reason, minNights: room.min_nights },
+    }))
+  }
+
+  private readDates({ checkIn, checkOut, guests = 1 }: StayDates): Stay | null {
+    if (checkIn === undefined && checkOut === undefined) return null
+    if (checkIn === undefined || checkOut === undefined) {
+      throw new AppError('INVALID_STAY', 'Give both check-in and check-out')
+    }
+    assertBookableStay(checkIn, checkOut, indiaToday(this.clock.now()))
+    return { checkIn, checkOut, guests, nights: daysBetween(checkIn, checkOut) }
   }
 
   /** Counts one look at a stay for each visitor and day. */
@@ -149,7 +189,9 @@ export class StaysService {
     await this.db.execute(sql`select count_stay_view(${slug}, ${today})`)
   }
 
-  private async search({ where, guests, kind, category }: StaySearch): Promise<SearchRow[]> {
+  private async search(search: StaySearch): Promise<SearchRow[]> {
+    const { where, guests, kind, category } = search
+    const stay = this.readDates(search)
     const place = where?.toLowerCase() || null
     const today = indiaToday(this.clock.now())
     const key = JSON.stringify([today, place, guests ?? 1, kind ?? null, category ?? null])
@@ -158,6 +200,7 @@ export class StaysService {
         sql`select * from public_stays(${today}, ${place}, ${guests ?? 1}, ${kind ?? null}, ${category ?? null})`,
       )),
     ])
+    if (stay) return this.freeOn(stay, rows)
     // Saved results can be minutes old, and a suspended place must disappear at once.
     const slugs = sql.param(rows.map((row) => row.slug))
     const open = await this.db.execute<{ slug: string }>(
@@ -165,6 +208,29 @@ export class StaysService {
     )
     const isOpen = new Set(open.map((row) => row.slug))
     return rows.filter((row) => isOpen.has(row.slug))
+  }
+
+  /** The stays with a free room, at the price of those nights. Never saved: rooms sell any minute. */
+  private async freeOn(stay: Stay, rows: SearchRow[]): Promise<SearchRow[]> {
+    const { checkIn, checkOut, guests } = stay
+    const slugs = sql.param(rows.map((row) => row.slug))
+    const now = this.clock.now().toISOString()
+    const free = await this.db.execute<TotalColumns & { slug: string }>(
+      sql`select * from stays_for_dates(${slugs}::text[], ${checkIn}, ${checkOut}, ${guests}, ${now})`,
+    )
+    const prices = new Map(free.map((row) => [row.slug, toDated(row, stay)]))
+    return rows.flatMap((row) => {
+      const dated = prices.get(row.slug)
+      if (!dated) return []
+      const { perNightPaise, usualPerNightPaise } = dated
+      return {
+        ...row,
+        dated,
+        from_paise: String(perNightPaise),
+        offer_paise: usualPerNightPaise === null ? null : String(perNightPaise),
+        usual_paise: usualPerNightPaise === null ? null : String(usualPerNightPaise),
+      }
+    })
   }
 
   private async rooms(slug: string): Promise<RoomRow[]> {
@@ -175,7 +241,32 @@ export class StaysService {
   }
 }
 
+interface Stay {
+  checkIn: string
+  checkOut: string
+  guests: number
+  nights: number
+}
+
 const notFound = () => new AppError('NOT_FOUND', 'This stay is not available')
+
+function toDated(row: TotalColumns, { nights }: Stay): DatedPrice {
+  const total = Number(row.total_paise)
+  const usual = Number(row.usual_paise)
+  const perNight = (paise: number) => Math.ceil(paise / nights / 100) * 100
+  return {
+    nights,
+    totalPaise: total,
+    perNightPaise: perNight(total),
+    usualPerNightPaise: total * 100 <= usual * 95 ? perNight(usual) : null,
+  }
+}
+
+const datedPrices = (dated: DatedPrice) => ({
+  fromPaise: dated.perNightPaise,
+  tonight: null,
+  dated,
+})
 
 function toPrices(row: PriceColumns): { fromPaise: number; tonight: TonightOffer | null } {
   return {

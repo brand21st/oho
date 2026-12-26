@@ -10,7 +10,7 @@ import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { ZodPipe } from '../common/zod.pipe.js'
 import type { StayFilters } from './stay-filters.js'
-import { type StaySearch, StaysService } from './stays.service.js'
+import { type StayDates, type StaySearch, StaysService } from './stays.service.js'
 
 const searchSchema = z.strictObject({
   where: z
@@ -28,7 +28,13 @@ const searchSchema = z.strictObject({
   kind: z.enum(PROPERTY_KINDS).optional(),
   category: z.enum(STAY_CATEGORIES).optional(),
 })
-const search = new ZodPipe<StaySearch>(searchSchema)
+/** The dates themselves are checked against today's date in the service. */
+const datesSchema = searchSchema
+  .pick({ guests: true })
+  .extend({ checkIn: z.string().max(10).optional(), checkOut: z.string().max(10).optional() })
+const dates = new ZodPipe<StayDates>(datesSchema)
+const datedSearchSchema = searchSchema.extend(datesSchema.shape)
+const search = new ZodPipe<StaySearch>(datedSearchSchema)
 
 /** `?kind=hotel&kind=resort`: one value arrives as text, several as a list. */
 const several = <T extends z.ZodType>(value: T) =>
@@ -45,7 +51,7 @@ const rupees = z
   .regex(/^\d{1,7}$/, 'Must be a whole number of rupees')
   .transform((value) => Number(value) * 100)
   .optional()
-const filterSchema = searchSchema.omit({ kind: true, category: true }).extend({
+const filterSchema = datedSearchSchema.omit({ kind: true, category: true }).extend({
   kind: several(z.enum(PROPERTY_KINDS)),
   city: several(z.string().min(1).max(60)),
   amenity: several(z.enum(AMENITIES)),
@@ -60,7 +66,7 @@ const filterSchema = searchSchema.omit({ kind: true, category: true }).extend({
     .transform(Number)
     .default(1),
 })
-type FilterQuery = Pick<StaySearch, 'where' | 'guests'> & StayFilters & { page: number }
+type FilterQuery = Omit<StaySearch, 'kind' | 'category'> & StayFilters & { page: number }
 const filters = new ZodPipe<FilterQuery>(filterSchema)
 
 @Controller('api/public/stays')
@@ -90,8 +96,8 @@ export class StaysController {
 
   @Get(':slug/prices')
   @Header('cache-control', 'no-store')
-  roomPrices(@Param('slug') slug: string) {
-    return this.stays.roomPrices(slug)
+  roomPrices(@Param('slug') slug: string, @Query(dates) query: StayDates) {
+    return this.stays.roomPrices(slug, query)
   }
 
   @Post(':slug/views')

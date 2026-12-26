@@ -192,6 +192,73 @@ test('an offer is a price for tonight at least 5% below the usual one, with a ro
   await seedDemo(db.owner, TODAY)
 })
 
+test('a stay is priced by night, and is free only when one unit has every night', async () => {
+  const { listing, property } = await anyListing()
+  const { tenantId } = listing
+  const ask = async (checkIn: string, checkOut: string, guests = 2) => {
+    const [row] = await db.owner.execute<Record<string, unknown>>(
+      sql`select * from listing_stay(${listing.id}, ${checkIn}, ${checkOut}, ${guests}, '2027-01-04T06:00:00Z')`,
+    )
+    return [Number(row?.total_paise), Number(row?.usual_paise), row?.reason]
+  }
+  await db.owner.execute(sql`update rate_plans set base_paise = 100000, weekend_paise = 200000,
+    included_adults = 2, max_adults = 3, max_children = 1, extra_adult_paise = 50000,
+    extra_child_paise = 20000, min_nights = 1 where listing_id = ${listing.id}`)
+  await db.owner.execute(sql`insert into rate_overrides (tenant_id, listing_id, night, amount_paise)
+    values (${tenantId}, ${listing.id}, '2027-01-20', 70000)`)
+
+  expect(await ask('2027-01-14', '2027-01-16'), 'Thursday and Friday').toEqual([
+    300_000,
+    300_000,
+    null,
+  ])
+  expect(await ask('2027-01-19', '2027-01-21'), 'one date price').toEqual([170_000, 200_000, null])
+  expect(await ask('2027-01-19', '2027-01-20', 3), 'an extra adult').toEqual([
+    150_000,
+    150_000,
+    null,
+  ])
+  expect(await ask('2027-01-19', '2027-01-20', 4), 'and a child').toEqual([170_000, 170_000, null])
+  expect((await ask('2027-01-19', '2027-01-20', 5))[2]).toBe('too_many_guests')
+  await db.owner.execute(sql`update rate_plans set min_nights = 3 where listing_id = ${listing.id}`)
+  expect((await ask('2027-01-19', '2027-01-21'))[2]).toBe('min_nights')
+  expect((await ask('2027-01-19', '2027-01-22'))[2]).toBeNull()
+
+  // Every unit has a hold on the 20th: unpaid and still running, then run out, then paid.
+  await db.owner.execute(sql`insert into guests (tenant_id, name, phone_e164)
+    values (${tenantId}, 'Test guest', '+910000000001')`)
+  await db.owner.execute(sql`with units_of as (
+      select unit_id, row_number() over () as n from listing_units where listing_id = ${listing.id}
+    ), held as (
+      insert into bookings (tenant_id, property_id, listing_id, guest_id, guest_name, reference,
+        source, status, check_in, check_out, quantity, adults, children, quote, total_paise,
+        cancellation_policy, expires_at, idempotency_key, request_hash, access_token_hash)
+      select ${tenantId}, ${property}, ${listing.id}, g.id, g.name, 'T-' || n, 'website',
+        'awaiting_payment', '2027-01-20', '2027-01-21', 1, 1, 0, '{}', 0, 'free_1_day',
+        '2027-01-04T06:30:00Z', 'k' || n, 'h', 't' || n
+      from units_of, guests g where g.phone_e164 = '+910000000001' returning id, reference)
+    insert into unit_nights (tenant_id, property_id, unit_id, night, booking_id)
+    select ${tenantId}, ${property}, u.unit_id, '2027-01-20', h.id
+    from held h join units_of u on h.reference = 'T-' || u.n`)
+  const middle = async () => (await ask('2027-01-19', '2027-01-22'))[2]
+  expect(await middle(), 'held').toBe('sold_out')
+  expect((await ask('2027-01-21', '2027-01-24'))[2], 'the day it is left').toBeNull()
+  await db.owner.execute(sql`update bookings set expires_at = '2027-01-04T06:00:00Z'`)
+  expect(await middle(), 'the hold ran out').toBeNull()
+  await db.owner.execute(sql`update bookings set status = 'confirmed'`)
+  expect(await middle(), 'paid').toBe('sold_out')
+  await db.owner.execute(sql`delete from bookings`)
+  await seedDemo(db.owner, TODAY)
+  await db.owner.execute(sql`update rate_plans set min_nights = 1 where listing_id = ${listing.id}`)
+})
+
+test('a property cannot take an address of the API', async () => {
+  for (const slug of ['prices', 'search'])
+    await expect(
+      db.owner.execute(sql`update properties set slug = ${slug} where slug = 'jal-bagh'`),
+    ).rejects.toMatchObject({ cause: { code: '23514' } })
+})
+
 test('trending is the most viewed places of the last 7 days', async () => {
   const trending = async () => {
     await refresh()

@@ -22,7 +22,7 @@ export function FilterPanel({ counts }: { counts: FilterCounts }) {
     <div className="divide-y divide-mist">
       <Group title={text.filters.collections}>
         <Option
-          label={text.offers.title}
+          label={search.checkIn ? text.filters.offersDates : text.offers.title}
           count={counts.offer}
           checked={offer}
           onChange={(on) => apply({ offer: on })}

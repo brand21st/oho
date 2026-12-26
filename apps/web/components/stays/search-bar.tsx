@@ -1,43 +1,58 @@
 'use client'
 
-import { MAX_SEARCH_GUESTS } from '@easybook/contracts'
-import { Minus, Plus, Search as SearchIcon, X } from 'lucide-react'
+import { Search as SearchIcon, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
-import { type Search, searchEntries, staysPath } from '@/lib/search'
+import { guestsText, stayText } from '@/lib/dates'
+import { type Search, searchDates, searchEntries, staysPath, USUAL_GUESTS } from '@/lib/search'
 import { fill, text } from '@/lib/text'
-
-const USUAL_GUESTS = 2
+import { DatePicker } from './date-picker'
+import { GuestCount } from './guest-count'
 
 /** `docked` is the slim one in the header of the results page. */
-export function SearchBar({ search, docked = false }: { search: Search; docked?: boolean }) {
+export function SearchBar(props: { search: Search; today: string; docked?: boolean }) {
+  const { search, today, docked = false } = props
   const router = useRouter()
   const id = useId()
   const [where, setWhere] = useState(search.where)
   const [guests, setGuests] = useState(search.guests ?? USUAL_GUESTS)
-  const [open, setOpen] = useState(false) // phones only; wider screens always show the form
+  const [dates, setDates] = useState(searchDates(search))
+  const [open, setOpen] = useState(false) // small screens only; wider screens always show the form
   const summary = useRef<HTMLButtonElement>(null)
   const whereField = useRef<HTMLInputElement>(null)
   const [searching, startSearch] = useTransition()
 
-  const guestText = fill(guests === 1 ? text.guestCount.one : text.guestCount.other, {
-    count: guests,
+  const pad = docked ? 'pt-2 pb-1' : 'pt-3 pb-2'
+  const summaryText = fill(dates ? text.search.summaryDates : text.search.summary, {
+    where: where || text.search.anywhere,
+    dates: dates ? stayText(dates, today) : '',
+    guests: guestsText(guests),
   })
 
-  // A new place starts a new list of places to filter by, and its own prices.
-  const kept: Search = { ...search, city: [], min: null, max: null, page: 1 }
+  // A new place or date starts a new list of places to filter by, and its own prices.
+  const next: Search = {
+    ...search,
+    where: where.trim(),
+    guests,
+    checkIn: dates?.checkIn ?? null,
+    checkOut: dates?.checkOut ?? null,
+    city: [],
+    min: null,
+    max: null,
+    page: 1,
+  }
 
   /** The button that was pressed disappears, so focus moves to what replaces it. */
   function show(form: boolean) {
     flushSync(() => setOpen(form))
-    const next = form ? whereField : summary
-    next.current?.focus()
+    const target = form ? whereField : summary
+    target.current?.focus()
   }
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    startSearch(() => router.push(staysPath({ ...kept, where: where.trim(), guests })))
+    startSearch(() => router.push(staysPath(next)))
   }
 
   return (
@@ -50,20 +65,18 @@ export function SearchBar({ search, docked = false }: { search: Search; docked?:
         type="button"
         aria-expanded={open}
         onClick={() => show(true)}
-        className={`${docked ? 'min-h-13' : 'min-h-18'} w-full items-center gap-3 rounded-lg bg-white px-5 text-left shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)] sm:hidden ${open ? 'hidden' : 'flex'}`}
+        className={`${docked ? 'min-h-13' : 'min-h-18'} w-full items-center gap-3 rounded-lg bg-white px-5 text-left shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)] lg:hidden ${open ? 'hidden' : 'flex'}`}
       >
         <SearchIcon className="size-5 shrink-0" aria-hidden="true" />
-        <span className="truncate font-medium">
-          {fill(text.search.summary, { where: where || text.search.anywhere, guests: guestText })}
-        </span>
+        <span className="truncate font-medium">{summaryText}</span>
       </button>
 
       <form
         action="/stays"
         onSubmit={submit}
-        className={`relative rounded-lg bg-white shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)] sm:grid sm:grid-cols-[1fr_auto_auto] ${open ? 'grid' : 'hidden'}`}
+        className={`relative rounded-lg bg-white shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)] lg:grid lg:grid-cols-[1fr_auto_auto_auto] ${open ? 'grid' : 'hidden'}`}
       >
-        <div className={`px-5 max-sm:pr-16 ${docked ? 'pt-2 pb-1' : 'pt-3 pb-2'}`}>
+        <div className={`px-5 max-lg:pr-16 ${pad}`}>
           <label htmlFor={`${id}-where`} className="block text-sm font-medium text-leaf">
             {text.search.where}
           </label>
@@ -80,32 +93,24 @@ export function SearchBar({ search, docked = false }: { search: Search; docked?:
             className="h-9 w-full rounded-sm text-lg placeholder:text-leaf"
           />
         </div>
-        <fieldset
-          className={`border-mist px-5 max-sm:border-t sm:border-l ${docked ? 'pt-2 pb-1' : 'pt-3 pb-2'}`}
-        >
-          <legend className="float-left text-sm font-medium text-leaf">{text.search.guests}</legend>
-          <div className="clear-both -mx-3 -mt-1 flex items-center">
-            <Step
-              label={text.search.fewer}
-              icon={Minus}
-              disabled={guests <= 1}
-              onClick={() => setGuests(guests - 1)}
-            />
-            <output className="w-8 text-center text-lg tabular-nums" aria-live="polite">
-              {guests}
-            </output>
-            <Step
-              label={text.search.more}
-              icon={Plus}
-              disabled={guests >= MAX_SEARCH_GUESTS}
-              onClick={() => setGuests(guests + 1)}
-            />
-          </div>
+        <DatePicker
+          today={today}
+          value={dates}
+          onChange={setDates}
+          className={`border-mist px-5 hover:bg-mist max-lg:border-t lg:min-w-44 lg:border-l ${pad}`}
+        />
+        <GuestCount
+          guests={guests}
+          onChange={setGuests}
+          className={`border-mist px-5 max-lg:border-t lg:border-l ${pad}`}
+        />
+        {/* Sent when the form is used before the page's code has loaded. */}
+        <div hidden>
           <input type="hidden" name="guests" value={guests} />
-          {searchEntries({ ...kept, where: '', guests: null }).map(([name, value]) => (
+          {searchEntries({ ...next, where: '', guests: null }).map(([name, value]) => (
             <input key={name + value} type="hidden" name={name} value={value} />
           ))}
-        </fieldset>
+        </div>
         <div className="p-2">
           <button
             type="submit"
@@ -120,25 +125,11 @@ export function SearchBar({ search, docked = false }: { search: Search; docked?:
           type="button"
           aria-label={text.search.close}
           onClick={() => show(false)}
-          className="absolute top-2 right-2 grid size-11 place-items-center rounded-full hover:bg-mist sm:hidden"
+          className="absolute top-2 right-2 grid size-11 place-items-center rounded-full hover:bg-mist lg:hidden"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
       </form>
     </search>
-  )
-}
-
-function Step(props: { label: string; icon: typeof Plus; disabled: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={props.label}
-      disabled={props.disabled}
-      onClick={props.onClick}
-      className="grid size-11 place-items-center rounded-full hover:bg-mist disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent"
-    >
-      <props.icon className="size-5" aria-hidden="true" />
-    </button>
   )
 }

@@ -5,6 +5,7 @@ import type { PgTable } from 'drizzle-orm/pg-core'
 import type { Db, Tx } from '../client.js'
 import * as schema from '../schema.js'
 import {
+  DEMO_BOOKED,
   DEMO_OFFERS,
   DEMO_OWNERS,
   DEMO_ROOM_PHOTOS,
@@ -116,6 +117,7 @@ async function seedProperty(
   const percent = DEMO_OFFERS[slug]
   const offered = property.rooms.toSorted((a, b) => a.base - b.base)[0]
   if (percent && offered) await seedOffer(tx, { tenantId, slug, room: offered, percent, today })
+  await seedBooked(tx, { tenantId, propertyId, property, cheapest: offered, today })
   await tx.execute(sql`insert into stay_views (property_id, day, views)
     select ${propertyId}, ${today}, ${DEMO_VIEWS[slug] ?? 0} where ${DEMO_VIEWS[slug] ?? 0} > 0
     on conflict (property_id, day) do update set views = excluded.views`)
@@ -189,6 +191,42 @@ async function seedListing(
       extraChildPaise: 40_000,
     },
   ])
+}
+
+async function seedBooked(
+  tx: Tx,
+  input: {
+    tenantId: string
+    propertyId: string
+    property: DemoProperty
+    cheapest: DemoRoom | undefined
+    today: LocalDate
+  },
+) {
+  const { tenantId, propertyId, property, cheapest, today } = input
+  const reason = 'Demo: booked'
+  // Taking the block away frees its nights.
+  await tx.execute(
+    sql`delete from unit_blocks where property_id = ${propertyId} and reason = ${reason}`,
+  )
+  const booked = DEMO_BOOKED[property.slug]
+  if (!booked) return
+  const start = addDays(today, booked.from)
+  const end = addDays(start, booked.nights)
+  const rooms = booked.cheapest ? [cheapest] : property.rooms
+  for (const room of rooms) {
+    for (let n = 0; room && n < room.count; n++) {
+      const unitId = demoId('unit', property.slug, room.name, n)
+      const id = demoId('booked', unitId)
+      await tx.execute(sql`insert into unit_blocks
+        (id, tenant_id, property_id, unit_id, starts_on, ends_on, reason)
+        values (${id}, ${tenantId}, ${propertyId}, ${unitId}, ${start}, ${end}, ${reason})`)
+      await tx.execute(sql`insert into unit_nights (tenant_id, property_id, unit_id, night, block_id)
+        select ${tenantId}, ${propertyId}, ${unitId}, night::date, ${id}
+        from generate_series(${start}::date, ${end}::date - 1, interval '1 day') night
+        on conflict do nothing`)
+    }
+  }
 }
 
 async function seedOffer(

@@ -139,6 +139,7 @@ test('prices match the listed stays and are never cached by browsers', async () 
     slug: 'the-blue-house-wayanad',
     fromPaise: 150_000,
     tonight: null,
+    dated: null,
   })
 })
 
@@ -171,6 +172,86 @@ test('tonight prices match the stays marked as offers', async () => {
   expect(cards.filter((card) => card.trending)).toHaveLength(4)
   const rooms = await app.get(`/api/public/stays/${offers[0].slug}/prices`)
   expect(rooms.body.filter((r: { tonight: unknown }) => r.tonight)).toHaveLength(1)
+})
+
+const DATES = 'checkIn=2027-01-11&checkOut=2027-01-13' // Monday to Wednesday, a week ahead
+
+test('with dates only stays with a free room are listed, at the price of those nights', async () => {
+  const free = await find(`?${DATES}&page=2`)
+  const slugs = free.stays.map((stay) => stay.slug)
+  expect(free.total).toBe(18)
+  for (const full of ['palm-grove-house', 'jal-bagh', 'hotel-ochre', 'kabani-hill-resort'])
+    expect(slugs).not.toContain(full)
+  expect(slugs).toContain('stillwater-cottages') // only its cheapest room is taken
+
+  const { body } = await app.get(`/api/public/stays/prices?${DATES}`)
+  expect(body.map((p: { slug: string }) => p.slug).sort()).toEqual(slugs.toSorted())
+  const blue = body.find((p: { slug: string }) => p.slug === 'the-blue-house-wayanad')
+  expect(blue).toMatchObject({ fromPaise: 150_000, tonight: null })
+  expect(blue.dated).toEqual({
+    nights: 2,
+    totalPaise: 300_000,
+    perNightPaise: 150_000,
+    usualPerNightPaise: null,
+  })
+  const offers = body.filter(
+    (p: { dated: { usualPerNightPaise: number } }) => p.dated.usualPerNightPaise,
+  )
+  expect(offers.map((p: { slug: string }) => p.slug).sort()).toEqual(
+    (await find(`?${DATES}&offer=1`)).stays.map((stay) => stay.slug).sort(),
+  )
+  const low = await find(`?${DATES}&sort=price_low&max=2000`)
+  expect(low.stays.length).toBeGreaterThan(0)
+})
+
+test('a room sold a moment ago is gone from the next search', async () => {
+  const query = `?where=blue%20house&${DATES}`
+  expect((await find(query)).total).toBe(1)
+  await app.db.owner.execute(sql`with block as (
+      insert into unit_blocks (tenant_id, property_id, unit_id, starts_on, ends_on, reason)
+      select u.tenant_id, u.property_id, u.id, date '2027-01-12', date '2027-01-13', 'sold'
+      from units u join properties p on p.id = u.property_id
+      where p.slug = 'the-blue-house-wayanad' returning *)
+    insert into unit_nights (tenant_id, property_id, unit_id, night, block_id)
+    select tenant_id, property_id, unit_id, starts_on, id from block`)
+  try {
+    expect((await find(query)).total).toBe(0)
+    // Check-out on the day the next guest arrives is fine.
+    expect((await find('?where=blue%20house&checkIn=2027-01-10&checkOut=2027-01-12')).total).toBe(1)
+    const { body } = await app.get(`/api/public/stays/the-blue-house-wayanad/prices?${DATES}`)
+    expect(body.map((r: { unavailable: { reason: string } }) => r.unavailable.reason)).toEqual([
+      'sold_out',
+      'sold_out',
+      'sold_out',
+    ])
+  } finally {
+    await app.db.owner.execute(sql`delete from unit_blocks where reason = 'sold'`)
+  }
+})
+
+test('rooms say why they cannot be had', async () => {
+  const path = '/api/public/stays/the-blue-house-wayanad/prices'
+  const { body, headers } = await app.get(`${path}?${DATES}&guests=6`)
+  expect(headers['cache-control']).toBe('no-store')
+  const reasons = body.map((r: { unavailable: { reason: string } | null }) => r.unavailable?.reason)
+  expect(reasons.filter((reason: string) => reason === 'too_many_guests')).toHaveLength(2)
+  expect(reasons).toContain(undefined) // the whole house has the space
+  expect((await app.get(`/api/public/stays/nowhere/prices?${DATES}`)).status).toBe(404)
+})
+
+test.each([
+  'checkIn=2027-01-11',
+  'checkOut=2027-01-11',
+  'checkIn=2027-01-03&checkOut=2027-01-05',
+  'checkIn=2027-01-11&checkOut=2027-01-11',
+  'checkIn=2027-02-30&checkOut=2027-03-02',
+  'checkIn=2027-01-11&checkOut=2027-06-11',
+])('refuses the dates %s', async (query) => {
+  for (const path of ['search', 'prices', 'the-blue-house-wayanad/prices']) {
+    const { status, body } = await app.get(`/api/public/stays/${path}?${query}`)
+    expect(status, path).toBe(422)
+    expect(body.error.code).toBe('INVALID_STAY')
+  }
 })
 
 test('a visitor counts once a day for each stay', async () => {

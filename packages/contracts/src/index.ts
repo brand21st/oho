@@ -4,6 +4,7 @@ export { can, type Permission, type Role } from './roles.js'
 export {
   AMENITIES,
   type AmenityKey,
+  type DatedPrice,
   type FilterCounts,
   isStaySlug,
   MAX_SEARCH_GUESTS,
@@ -23,4 +24,5 @@ export {
   type StaySort,
   type StaySummary,
   type TonightOffer,
+  type UnavailableReason,
 } from './stays.js'
