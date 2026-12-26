@@ -5,7 +5,7 @@ import { fill, text } from '@/lib/text'
 import { RetryButton } from './retry-button'
 
 export const actionClass =
-  'mt-5 inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-semibold text-paper hover:bg-ink-deep'
+  'mt-5 inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-paper hover:bg-ink-deep'
 
 export function StaysEmpty({ search, today }: { search?: Search; today: string }) {
   const dates = search && searchDates(search)

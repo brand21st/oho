@@ -4,7 +4,7 @@ import type { StayPhoto } from '@easybook/contracts'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { fill, text } from '@/lib/text'
 import { useDragScroll } from '@/lib/use-drag-scroll'
 
@@ -22,8 +22,10 @@ export function CardPhotos(props: {
   name: string
   href: string
   eager: boolean
+  /** Sits in the top corner of the large photo. */
+  children?: ReactNode
 }) {
-  const { photos, name, href, eager } = props
+  const { photos, name, href, eager, children } = props
   const drag = useDragScroll<HTMLDivElement>({ paged: true })
   const { ref } = drag
   const [index, setIndex] = useState(0)
@@ -101,7 +103,7 @@ export function CardPhotos(props: {
             onClick={() => show(index + 1)}
           />
           <div
-            className="pointer-events-none absolute top-3 right-3 flex gap-1 rounded-full bg-ink-deep/60 p-1.5"
+            className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-ink-deep/60 p-1.5"
             aria-hidden="true"
           >
             {photos.map((photo, n) => (
@@ -113,6 +115,7 @@ export function CardPhotos(props: {
           </div>
         </>
       )}
+      <div className="absolute top-1 right-1">{children}</div>
     </div>
   )
   if (photos.length < 2) return viewer

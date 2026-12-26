@@ -114,3 +114,18 @@ test('the filter sheet is accessible and gives focus back', async ({ page, isMob
   await expect(sheet).toBeHidden()
   await expect(page.getByRole('button', { name: /^Filters/ })).toBeFocused()
 })
+
+test('a stay saved from the results is on the saved page', async ({ page, isMobile }) => {
+  await page.goto('/stays?where=wayanad')
+  const heart = cards(page).getByRole('button', { name: 'Save The Blue House' })
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/where=wayanad$/)
+  await page
+    .getByRole('link', { name: isMobile ? /^Saved/ : 'Saved (1)' })
+    .filter({ visible: true })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/saved$/)
+  await expect(page.getByRole('article')).toHaveText(/The Blue House/)
+})

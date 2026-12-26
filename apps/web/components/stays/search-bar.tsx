@@ -19,18 +19,17 @@ import { DatePicker } from './date-picker'
 import { GuestCount } from './guest-count'
 
 /**
- * A slim bar in the header of the results page, or a round `pill` on the home page. A `compact` pill
- * shows only its summary on wide screens too, until it is pressed.
+ * One round bar with every field, or only its summary on phones. A `compact` bar shows only the
+ * summary on wide screens too, until it is pressed.
  */
 export function SearchBar(props: {
   search: Search
   today: string
-  pill?: boolean
   compact?: boolean
   /** Places to offer under the first field. Picking one leads on to the dates. */
   suggest?: (where: string, pick: (where: string) => void) => ReactNode
 }) {
-  const { search, today, pill = false, compact = false, suggest } = props
+  const { search, today, compact = false, suggest } = props
   const router = useRouter()
   const id = useId()
   const [where, setWhere] = useState(search.where)
@@ -69,7 +68,7 @@ export function SearchBar(props: {
     }
   }, [suggesting])
 
-  const field = `px-5 pt-2 pb-1 ${pill ? 'lg:rounded-full lg:px-7' : ''}`
+  const field = `px-5 pt-2 pb-1 lg:rounded-full lg:px-7`
   const summaryText = fill(dates ? text.search.summaryDates : text.search.summary, {
     where: where || text.search.anywhere,
     dates: dates ? stayText(dates, today) : '',
@@ -116,11 +115,11 @@ export function SearchBar(props: {
         type="button"
         aria-expanded={open}
         onClick={() => show(true)}
-        className={`min-h-13 w-full items-center gap-3 bg-white px-5 text-left ${pill ? 'pill justify-center' : 'rounded-lg shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)]'} ${compact ? 'lg:min-h-12' : 'lg:hidden'} ${open ? 'hidden' : 'flex'}`}
+        className={`min-h-13 w-full items-center gap-3 bg-white px-5 text-left pill justify-center ${compact ? 'lg:min-h-12' : 'lg:hidden'} ${open ? 'hidden' : 'flex'}`}
       >
         <SearchIcon className="size-5 shrink-0" aria-hidden="true" />
         <span className="truncate font-medium">
-          {pill && !where && !dates ? text.search.start : summaryText}
+          {suggest && !where && !dates ? text.search.start : summaryText}
         </span>
       </button>
 
@@ -129,12 +128,12 @@ export function SearchBar(props: {
         data-open={open || undefined}
         action="/stays"
         onSubmit={submit}
-        className={`relative bg-white lg:grid-cols-[1fr_auto_auto_auto] ${pill ? 'pill max-lg:rounded-3xl' : 'rounded-lg shadow-[0_10px_30px_-12px_rgb(11_39_29/0.45)]'} ${compact ? '' : 'lg:grid'} ${open ? 'grid' : 'hidden'}`}
+        className={`relative bg-white lg:grid-cols-[1fr_auto_auto_auto] pill max-lg:rounded-3xl ${compact ? '' : 'lg:grid'} ${open ? 'grid' : 'hidden'}`}
       >
         {/* biome-ignore lint/a11y/noStaticElementInteractions: only shows and hides suggestions */}
         <div
           ref={whereBox}
-          className={`max-lg:pr-16 ${field} ${pill ? 'lg:hover:bg-mist lg:has-[input:focus-visible]:outline-2 lg:has-[input:focus-visible]:-outline-offset-2 lg:has-[input:focus-visible]:outline-ink' : ''}`}
+          className={`max-lg:pr-16 ${field} lg:hover:bg-mist lg:has-[input:focus-visible]:outline-2 lg:has-[input:focus-visible]:-outline-offset-2 lg:has-[input:focus-visible]:outline-ink`}
           onFocus={() => setSuggesting(true)}
           onKeyDown={(event) => event.key === 'Escape' && setSuggesting(false)}
         >
@@ -154,7 +153,7 @@ export function SearchBar(props: {
             maxLength={60}
             autoComplete="off"
             enterKeyHint="search"
-            className={`h-9 w-full rounded-sm text-lg placeholder:text-leaf ${pill ? 'outline-none max-lg:rounded-none max-lg:focus-visible:shadow-[0_2px_0_var(--color-ink)]' : ''}`}
+            className={`h-9 w-full rounded-sm text-lg placeholder:text-leaf outline-none max-lg:rounded-none max-lg:focus-visible:shadow-[0_2px_0_var(--color-ink)]`}
           />
           {suggesting && suggest?.(where, pick)}
         </div>
@@ -162,12 +161,12 @@ export function SearchBar(props: {
           today={today}
           value={dates}
           onChange={setDates}
-          className={`border-mist hover:bg-mist max-lg:border-t lg:min-w-44 ${pill ? '' : 'lg:border-l'} ${field}`}
+          className={`border-mist hover:bg-mist max-lg:border-t lg:min-w-44  ${field}`}
         />
         <GuestCount
           guests={guests}
           onChange={setGuests}
-          className={`border-mist max-lg:border-t ${pill ? '' : 'lg:border-l'} ${field}`}
+          className={`border-mist max-lg:border-t  ${field}`}
         />
         {/* Sent when the form is used before the page's code has loaded. */}
         <div hidden>
@@ -180,7 +179,7 @@ export function SearchBar(props: {
           <button
             type="submit"
             aria-disabled={searching}
-            className={`flex h-full min-h-11 w-full items-center justify-center gap-2 text-lg font-semibold ${pill ? 'rounded-full bg-marigold px-7 text-ink-deep hover:bg-ink hover:text-paper' : 'rounded-md bg-ink px-8 text-paper hover:bg-ink-deep'}`}
+            className={`flex h-full min-h-11 w-full items-center justify-center gap-2 text-lg font-semibold rounded-full bg-marigold px-7 text-ink-deep hover:bg-ink hover:text-paper`}
           >
             <SearchIcon className="size-5" aria-hidden="true" />
             {searching ? text.search.searching : text.search.submit}

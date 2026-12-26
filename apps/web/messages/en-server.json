@@ -24,7 +24,7 @@
   "footer": {
     "explore": "Explore",
     "rights": "© {year} {brand}",
-    "locale": "English (India), prices in ₹"
+    "locale": "English (India), prices in rupees"
   },
   "notFound": {
     "title": "This page is not here",

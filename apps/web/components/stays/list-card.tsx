@@ -1,5 +1,4 @@
 import type { StayCard } from '@easybook/contracts'
-import { TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { ViewTransition } from 'react'
 import { type Search, stayPath } from '@/lib/search'
@@ -8,6 +7,7 @@ import { fill, text } from '@/lib/text'
 import { AMENITY_ICONS } from './amenity-list'
 import { CardPhotos } from './card-photos'
 import { ListPrice } from './live-price'
+import { SaveButton } from './save-button'
 
 const SHOWN = 4
 
@@ -18,20 +18,21 @@ export function ListCard(props: { stay: StayCard; search: Search; eager: boolean
   const amenities = rankAmenities(stay.amenities)
   return (
     <ViewTransition default="stay-card">
-      <article className="grid overflow-hidden rounded-lg border border-mist bg-white sm:grid-cols-[17rem_1fr] xl:grid-cols-[27rem_1fr]">
-        <div className="relative">
+      <article className="grid gap-x-6 gap-y-3 border-mist sm:border-b sm:pb-6 sm:grid-cols-[17rem_1fr] xl:grid-cols-[27rem_1fr]">
+        <div className="relative overflow-hidden rounded-[1.25rem]">
           <ViewTransition name={`stay-${stay.slug}`} share="stay-photo" default="none">
-            <CardPhotos photos={stay.photos} name={stay.name} href={href} eager={eager} />
+            <CardPhotos photos={stay.photos} name={stay.name} href={href} eager={eager}>
+              <SaveButton stay={stay} />
+            </CardPhotos>
           </ViewTransition>
           {stay.trending && (
-            <span className="photo-badge pointer-events-none absolute top-3 left-3 bg-white text-ink">
-              <TrendingUp className="size-4" aria-hidden="true" />
+            <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white px-3 py-1 text-sm font-semibold shadow-sm">
               {text.card.trending}
             </span>
           )}
         </div>
-        <div className="flex min-w-0 flex-col p-4 sm:px-6 sm:py-5">
-          <h2 className="text-2xl leading-tight font-semibold tracking-tight">
+        <div className="flex min-w-0 flex-col sm:py-2">
+          <h2 className="text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
             <Link
               href={href}
               className="decoration-marigold decoration-[3px] underline-offset-4 hover:underline"
@@ -62,7 +63,7 @@ export function ListCard(props: { stay: StayCard; search: Search; eager: boolean
             <Link
               href={`${href}#rooms`}
               prefetch={false}
-              className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-semibold text-paper hover:bg-ink-deep motion-safe:transition-transform motion-safe:active:scale-97 max-sm:w-full max-sm:justify-center"
+              className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-paper hover:bg-ink-deep motion-safe:transition-transform motion-safe:active:scale-97 max-sm:w-full max-sm:justify-center"
             >
               {text.card.rooms}
               <span className="sr-only">&nbsp;{fill(text.card.roomsAt, { name: stay.name })}</span>

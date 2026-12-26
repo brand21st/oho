@@ -159,7 +159,7 @@ export function ListPrice(props: { id: string; hasOffer: boolean; dated: boolean
           <>
             <span className="sr-only">{text.price.usually}</span>
             <s className="price-struck text-leaf">{formatPaise(offer.usualPaise)}</s>
-            <span className="self-center rounded-sm bg-marigold px-2 py-0.5 text-sm font-semibold text-ink-deep">
+            <span className="self-center rounded-full bg-marigold px-2.5 py-0.5 text-sm font-semibold text-ink-deep">
               {fill(text.price.off, { percent: percentOff(offer) })}
             </span>
           </>
