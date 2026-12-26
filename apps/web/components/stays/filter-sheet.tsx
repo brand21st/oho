@@ -25,7 +25,7 @@ export function FilterSheet({ counts, total }: { counts: FilterCounts; total: nu
           flushSync(() => setOpen(true))
           sheet.current?.showModal()
         }}
-        className="filter-button fixed bottom-5 left-1/2 z-20 inline-flex min-h-13 -translate-x-1/2 items-center gap-2.5 rounded-full bg-ink px-6 text-lg font-semibold text-paper shadow-[0_10px_30px_-8px_rgb(11_39_29/0.6)]"
+        className="filter-button fixed bottom-20 left-1/2 z-20 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-paper shadow-[0_10px_30px_-8px_rgb(11_39_29/0.6)]"
       >
         <SlidersHorizontal className="size-5" aria-hidden="true" />
         {on > 0 ? fill(text.filters.titleCount, { count: on }) : text.filters.title}
@@ -59,7 +59,7 @@ export function FilterSheet({ counts, total }: { counts: FilterCounts; total: nu
               <button
                 type="button"
                 onClick={() => sheet.current?.close()}
-                className={`min-h-13 w-full rounded-md bg-ink text-lg font-semibold text-paper motion-safe:transition-opacity ${loading ? 'opacity-70' : ''}`}
+                className={`min-h-13 w-full rounded-full bg-ink text-lg font-semibold text-paper motion-safe:transition-opacity ${loading ? 'opacity-70' : ''}`}
               >
                 {fill(total === 1 ? text.filters.showOne : text.filters.show, { count: total })}
               </button>

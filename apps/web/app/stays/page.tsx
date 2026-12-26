@@ -3,6 +3,9 @@ import type { Metadata } from 'next'
 import { cache } from 'react'
 import { BrandLink } from '@/components/brand-link'
 import { DemoStrip } from '@/components/demo-strip'
+import { BottomNav } from '@/components/home/bottom-nav'
+import { SavedLink } from '@/components/home/saved-link'
+import { SiteFooter } from '@/components/home/site-footer'
 import { SkipLink } from '@/components/skip-link'
 import { FilterProvider, Results } from '@/components/stays/filter-context'
 import { ClearFilters, FilterPanel } from '@/components/stays/filter-panel'
@@ -58,18 +61,21 @@ export default async function StaysPage({ searchParams }: Props) {
       <FilterProvider search={search}>
         <SkipLink />
         {results?.stays.some((stay) => stay.isDemo) && <DemoStrip />}
-        <header className="list-header on-ink sticky top-0 z-20 bg-ink text-paper">
-          <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 sm:gap-8 sm:px-8">
+        <header className="list-header sticky top-0 z-20 border-b border-mist bg-white">
+          <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 has-[[data-open]]:max-lg:items-start sm:gap-8 sm:px-8">
             <BrandLink short />
-            <SearchBar
-              key={`${where}/${guests}/${checkIn}/${checkOut}`}
-              search={search}
-              today={today}
-            />
+            <div className="mx-auto min-w-0 max-w-[56rem] grow">
+              <SearchBar
+                key={`${where}/${guests}/${checkIn}/${checkOut}`}
+                search={search}
+                today={today}
+              />
+            </div>
+            <SavedLink />
           </div>
         </header>
 
-        <main className="mx-auto max-w-[90rem] px-4 pb-28 sm:px-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-10 lg:pb-20">
+        <main className="mx-auto max-w-[90rem] px-4 pb-14 sm:px-8 lg:grid lg:grid-cols-[17rem_1fr] lg:gap-10 lg:pb-20">
           <aside
             aria-label={text.filters.title}
             className="filter-rail sticky top-21 -ml-2 hidden max-h-[calc(100dvh-5.25rem)] overflow-y-auto overscroll-contain pt-6 pr-3 pb-6 pl-2 lg:block"
@@ -87,7 +93,7 @@ export default async function StaysPage({ searchParams }: Props) {
               <div>
                 <h1
                   id="stays-title"
-                  className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl"
+                  className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
                 >
                   {results ? heading(search, count) : text.results.headingFailed}
                 </h1>
@@ -111,7 +117,7 @@ export default async function StaysPage({ searchParams }: Props) {
                 <StaysEmpty search={search} today={today} />
               ) : (
                 <>
-                  <div className="mt-5 grid gap-5">
+                  <div className="mt-6 grid gap-7 sm:gap-6">
                     {results.stays.map((stay, index) => (
                       <ListCard key={stay.slug} stay={stay} search={search} eager={index < 2} />
                     ))}
@@ -130,6 +136,11 @@ export default async function StaysPage({ searchParams }: Props) {
           </section>
           {results && <FilterSheet counts={results.counts} total={count} />}
         </main>
+        {/* Room for the filter button above the bar on phones. */}
+        <div className="bg-mist max-lg:pb-14">
+          <SiteFooter today={today} />
+        </div>
+        <BottomNav here="explore" />
         <p className="sr-only" role="status">
           {results && heading(search, count)}
         </p>

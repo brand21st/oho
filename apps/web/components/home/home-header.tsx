@@ -1,15 +1,14 @@
 'use client'
 
-import { Building2, Compass, Heart, House, type LucideIcon, MapPin, TreePalm } from 'lucide-react'
-import Link from 'next/link'
+import { Building2, Compass, House, type LucideIcon, MapPin, TreePalm } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useKeptStays } from '@/lib/kept-stays'
 import { EMPTY_SEARCH } from '@/lib/search'
 import { fill, text } from '@/lib/text'
 import { BrandLink } from '../brand-link'
 import { SearchBar } from '../stays/search-bar'
 import { KINDS } from './home-feed'
 import { useHomeKind } from './home-kind'
+import { SavedLink } from './saved-link'
 
 export interface Place {
   city: string
@@ -30,7 +29,6 @@ const SCROLLED = 40 // pixels before the header shrinks
  */
 export function HomeHeader({ today, places }: { today: string; places: Place[] }) {
   const { kind, setKind } = useHomeKind()
-  const saved = useKeptStays('saved').length
   const [compact, setCompact] = useState(false)
 
   useEffect(() => {
@@ -71,20 +69,13 @@ export function HomeHeader({ today, places }: { today: string; places: Place[] }
           </fieldset>
           <div className="home-search min-w-0 [grid-area:search]">
             <SearchBar
-              pill
               compact={compact}
               search={EMPTY_SEARCH}
               today={today}
               suggest={(where, pick) => <Places places={places} where={where} pick={pick} />}
             />
           </div>
-          <Link
-            href="/saved"
-            className="inline-flex min-h-11 items-center gap-2 justify-self-end rounded-full px-4 font-medium [grid-area:saved] hover:bg-mist max-lg:hidden"
-          >
-            <Heart className="size-5" aria-hidden="true" />
-            {saved > 0 ? fill(text.saved.count, { count: saved }) : text.saved.title}
-          </Link>
+          <SavedLink />
         </div>
       </div>
     </header>

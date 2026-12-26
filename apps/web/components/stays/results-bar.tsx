@@ -21,7 +21,7 @@ export function SortSelect() {
           id={id}
           value={search.sort}
           onChange={(event) => apply({ sort: event.target.value as StaySort })}
-          className="min-h-11 cursor-pointer appearance-none rounded-md border border-leaf bg-white pr-10 pl-4 font-medium"
+          className="min-h-11 cursor-pointer appearance-none rounded-full border border-leaf bg-white pr-10 pl-4 font-medium"
         >
           {STAY_SORTS.map((sort) => (
             <option key={sort} value={sort}>
@@ -48,10 +48,10 @@ export function OfferStrip({ count }: { count: number }) {
     <button
       type="button"
       onClick={() => apply({ offer: true })}
-      className="group mt-5 flex min-h-14 w-full items-center gap-4 rounded-md bg-ink px-5 py-3 text-left text-paper hover:bg-ink-deep"
+      className="group mt-5 flex min-h-14 w-full items-center gap-4 rounded-[1.25rem] bg-mist px-5 py-3 text-left"
     >
-      <span className="grow text-lg font-medium">{fill(count === 1 ? one : other, { count })}</span>
-      <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-marigold">
+      <span className="grow font-medium">{fill(count === 1 ? one : other, { count })}</span>
+      <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold underline-offset-4 group-hover:underline">
         {text.filters.offerShow}
         <ArrowRight
           className="size-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
