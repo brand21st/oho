@@ -1,20 +1,80 @@
-# EasyBook Stage 1 Roadmap
+# EasyBook Roadmap: Stack, Engines and Build Order
 
-Spec: `docs/superpowers/specs/2026-12-26-easybook-stage-1-design.md`
+Specs:
 
-Stage 1 is several connected systems, so it is built as seven parts. Each part works and can be tested on its own. Each gets a detailed plan just before it is built, using what the previous part taught us.
+- `docs/superpowers/specs/2026-12-26-easybook-stage-1-design.md` (approved)
+- `docs/superpowers/specs/2026-12-26-easybook-additions-design.md` (approved; WhatsApp replies, reviews, pricing advice and EasyBook's landing page)
 
-| Part | What works at the end | Spec sections | Needs |
+EasyBook is several connected systems, so it is built in parts. Each part works and can be tested on its own.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Workspace | pnpm, Turborepo, TypeScript, Biome, Vitest, Playwright |
+| `apps/web` | Next.js 16, React 19, Tailwind 4: EasyBook landing page, owner websites, booking flow |
+| `apps/console` | Next.js 16, shadcn/ui, TanStack Query: PMS at `/app`, admin at `/admin` |
+| `apps/api` | NestJS 12 on Fastify 5: every rule and permission |
+| Worker | Same code as the API with a second entry point; BullMQ jobs |
+| Data | Supabase in Mumbai: Postgres (Drizzle, row-level security), Auth, Storage |
+| Redis | Queues, cache, live events |
+| Hosting | Hostinger KVM 2 with Coolify; GitHub Actions builds images |
+| Edge | Cloudflare: page cache, protection, owners' domains |
+| Payments | Owner's Razorpay, UPI QR, cash. EasyBook's own Razorpay for plans only |
+| WhatsApp | Meta Cloud API, with code from `ArnasDon/wacrm` built into `packages/whatsapp` |
+| AI | Only reads WhatsApp messages and explains prices. It never sets a price or changes data |
+| Mobile | Flutter apps in stages 2 and 3 |
+
+```
+packages/  contracts  domain  db  whatsapp  ui
+apps/      api (+ worker)  web  console
+```
+
+## Engines
+
+An engine is an API module. Names here are fixed, so parts can be planned separately.
+
+| Engine | Job | Other engines call | Part |
 |---|---|---|---|
-| **1. Booking core** | API with tenants, rooms, prices, live availability, holds, requests, staff bookings and live events. Proven not to double-book. | 5 to 8, 14 | Nothing |
-| **2. PMS web app** | Owners sign up, manage rooms, use the drag calendar, check guests in and out, housekeeping, team roles, guest bills. First deployment to a Coolify test environment. | 13 (PMS), 19 | Part 1; hosting accounts |
-| **3. Owner websites** | Three templates, gallery, photo processing, booking flow, subdomains and own domains, page caching. | 13 (guest), 15 | Part 1 |
-| **4. Payments and invoices** | Plugin contract, Razorpay, UPI QR, cash, refunds, GST invoices and PDFs. | 9, 10, 16 | Parts 2 and 3; CA review |
-| **5. WhatsApp and check-in** | Codes, booking messages, payment links, invoices, check-in form, private ID storage. | 11, 12 | Part 4; Meta approval |
-| **6. Admin and plans** | Approval queue, plugin switches, plans, renewal links, tax rates, audit log. | 13 (admin), 18 | Parts 4 and 5 |
-| **7. Calendar sync and launch** | iCal sync, reports, load tests, backups and restore rehearsal, monitoring, full journey tests. | 15, 17, 19 to 21 | Parts 1 to 6 |
+| Pricing | Price and tax for a stay | `quoteStay` | 1 |
+| Availability | Free rooms, no double booking | `AvailabilityService.search`, `InventoryRepo` | 1 |
+| Bookings | Holds, requests, status changes | `HoldService.create`, `LifecycleService` | 1 |
+| Events | Live screens, reliable follow-up work | `outbox` rows, `OutboxService.on(type, handler)` | 1, extended in 5 |
+| Sites | Website content, publishing, domains, photos | `SitesService.publish`, `PhotosService` | 3 |
+| Payments | Razorpay, UPI QR, cash, refunds | `PaymentsService.paidPaise(tenantId, bookingId)`; events `payment.received`, `payment.claimed`, `refund.updated` | 4 |
+| Billing | Guest bills, GST invoices, PDFs | `InvoicesService.documentUrl(tenantId, bookingId, 'proforma' or 'final')`; event `invoice.issued` | 4 |
+| Messaging | WhatsApp sending, codes, delivery | `MessagingService.queue`, `PhoneCodeService` | 5 |
+| Check-in | Guest form and private ID photos | `CheckinService` | 5 |
+| Plans | Limits, trial, renewals | `EntitlementsService` | 6 |
+| Admin | Approval, suspension, settings | `AdminModule` | 6 |
+| Calendar sync | iCal in and out | `CalendarSyncService` | 7 |
+| Replies | Answers price questions on WhatsApp | `ReplyService.handleInbound` | 8 |
+| Reviews | Verified reviews and owner replies | `ReviewsService` | 9 |
+| Advice | Price suggestions | `AdviceService` | 10 |
+| ChatGPT | Property setup by chat | `McpModule` | 11 |
 
-Parts 2 and 3 both build on Part 1 and do not depend on each other.
+## Build order
+
+| Part | What works at the end | Needs | Plan |
+|---|---|---|---|
+| **1. Booking core** | API that cannot double-book | Nothing | [Written](2026-12-26-part-1-booking-core.md); Task 1 of 11 done |
+| **2. PMS web app** | Sign-up, rooms, drag calendar, check-in and out, housekeeping, team. First deployment | Part 1; hosting accounts | Write before building |
+| **3. Websites and landing page** | EasyBook landing page, owner websites, gallery, editor, booking flow, domains | Part 1; Part 2's console shell for the editor | [Written](2026-12-26-part-3-websites-and-landing.md) |
+| **4. Payments and invoices** | Razorpay, UPI QR, cash, refunds, GST invoices | Parts 2 and 3; CA review | Write after CA review |
+| **5. WhatsApp messages and check-in** | Codes, booking messages, check-in form | Part 4; Meta approval | [Written](2026-12-26-part-5-and-8-whatsapp.md), Tasks 1 to 5 |
+| **6. Admin and plans** | Approval queue, plans, renewals, plugins, tax rates, audit | Parts 4 and 5 | [Written](2026-12-26-part-6-admin.md) |
+| **7. Calendar sync and launch** | iCal, reports, daily room counts for Part 10, load tests, backups, full journey tests | Parts 1 to 6 | Write before building; includes Task 1 of Part 10 |
+| | **Launch** | | |
+| **8. WhatsApp replies and inbox** | Automatic price answers with booking link; shared inbox | Parts 3 and 5; Meta Tech Provider approval | [Written](2026-12-26-part-5-and-8-whatsapp.md), Tasks 6 to 10 |
+| **9. Guest reviews** | Review link, verified reviews, owner replies | Parts 3, 5 and 6; legal check of review rules | [Written](2026-12-26-part-9-reviews.md) |
+| **10. Pricing advice** | Suggestions with Apply and Ignore | Parts 1, 2, 3, 5 and 6; some booking history | [Written](2026-12-26-part-10-pricing-advice.md) |
+| **11. ChatGPT connection** | Add properties, prices and content from ChatGPT | Parts 1 to 3 and 6; OpenAI review | Write after a small login test |
+
+Launch does not wait for Parts 8 to 11. Part 11 is still stage 1 work, as the approved design says. Part 8 comes first after launch because it solves the owners' daily problem. It can start earlier if Meta approves EasyBook sooner.
+
+Plans written ahead are checked against the real code before their part starts. Names in the engine table change only by editing this file.
+
+Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter apps, marketplace, AI landing page builder.
 
 ## Client tasks to start now
 
@@ -25,4 +85,7 @@ Parts 2 and 3 both build on Part 1 and do not depend on each other.
 | CA confirms GST rates, invoice format, numbering and timing | Part 4 |
 | Razorpay test account, then live account for subscriptions | Part 4 |
 | Meta business verification and WhatsApp number | Part 5 |
-| Legal advice on guest ID storage and privacy wording | Part 5 |
+| Legal advice on guest ID storage, privacy policy, terms and guest reviews | Part 5; reviews by Part 9; policy also needed for Meta and OpenAI |
+| Meta Tech Provider approval; check whether the WACRM Meta app already has it and may be used for EasyBook | Part 8 |
+| **By 31 December 2026:** if WACRM or another app already uses WhatsApp with an Indian billing account, check in Meta Billing Hub that every account is in INR. Meta says it stops delivering messages for eligible accounts that are not | Existing WhatsApp apps |
+| OpenAI developer account with verified identity | Part 11 |
