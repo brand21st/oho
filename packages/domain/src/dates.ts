@@ -6,8 +6,8 @@ export type LocalDate = string
 const DAY_MS = 24 * 60 * 60 * 1000
 const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000 // UTC+05:30 all year; India has no daylight saving
 
-const MAX_NIGHTS = 90
-const MAX_DAYS_AHEAD = 500
+export const MAX_NIGHTS = 90
+export const MAX_DAYS_AHEAD = 500
 
 export function indiaToday(now: Date): LocalDate {
   return toLocalDate(now.getTime() + INDIA_OFFSET_MS)
@@ -43,7 +43,7 @@ export function assertBookableStay(
   }
 }
 
-function daysBetween(from: LocalDate, to: LocalDate): number {
+export function daysBetween(from: LocalDate, to: LocalDate): number {
   return (parseLocalDate(to) - parseLocalDate(from)) / DAY_MS
 }
 

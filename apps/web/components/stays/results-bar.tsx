@@ -38,19 +38,19 @@ export function SortSelect() {
   )
 }
 
-/** Points to real offers. It goes away once they are filtered, or when there are none tonight. */
+/** Points to real offers. It goes away once they are filtered, or when there are none. */
 export function OfferStrip({ count }: { count: number }) {
   const { search, apply } = useFilters()
   if (search.offer || count === 0) return null
+  const { offerOne, offerOther, offerOneDates, offerOtherDates } = text.filters
+  const [one, other] = search.checkIn ? [offerOneDates, offerOtherDates] : [offerOne, offerOther]
   return (
     <button
       type="button"
       onClick={() => apply({ offer: true })}
       className="group mt-5 flex min-h-14 w-full items-center gap-4 rounded-md bg-ink px-5 py-3 text-left text-paper hover:bg-ink-deep"
     >
-      <span className="grow text-lg font-medium">
-        {fill(count === 1 ? text.filters.offerOne : text.filters.offerOther, { count })}
-      </span>
+      <span className="grow text-lg font-medium">{fill(count === 1 ? one : other, { count })}</span>
       <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-marigold">
         {text.filters.offerShow}
         <ArrowRight
@@ -89,7 +89,14 @@ export function ActiveFilters() {
 function activeFilters(search: Search): { label: string; without: Partial<Search> }[] {
   const { kind, city, amenity, offer, trending, min, max } = search
   return [
-    ...(offer ? [{ label: text.offers.title, without: { offer: false } }] : []),
+    ...(offer
+      ? [
+          {
+            label: search.checkIn ? text.filters.offersDates : text.offers.title,
+            without: { offer: false },
+          },
+        ]
+      : []),
     ...(trending ? [{ label: text.trending.title, without: { trending: false } }] : []),
     ...(min !== null || max !== null
       ? [{ label: priceLabel(min, max), without: { min: null, max: null } }]

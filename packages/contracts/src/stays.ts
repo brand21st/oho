@@ -67,7 +67,7 @@ export interface StaySummary {
 export interface StayCard extends StaySummary {
   /** Among the most viewed stays of the last 7 days. */
   trending: boolean
-  /** A room costs less tonight than usual. The prices come with StayPrice. */
+  /** A room costs less than usual, tonight or on the chosen dates. Prices come with StayPrice. */
   hasOffer: boolean
 }
 
@@ -108,15 +108,30 @@ export interface TonightOffer {
   usualPaise: number
 }
 
-/** `fromPaise` is the lowest nightly price in the next 60 days. All prices are before tax. */
+/** What the chosen dates cost. A nightly price is the average, rounded up to a whole rupee. */
+export interface DatedPrice {
+  nights: number
+  totalPaise: number
+  perNightPaise: number
+  /** Set when the stay costs at least 5% less than it usually does. */
+  usualPerNightPaise: number | null
+}
+
+/**
+ * `fromPaise` is the lowest nightly price in the next 60 days. With dates it is the nightly price of
+ * that stay, `dated` has the details and `tonight` is empty. All prices are before tax.
+ */
 export interface StayPrice {
   slug: string
   fromPaise: number
   tonight: TonightOffer | null
+  dated: DatedPrice | null
 }
 
-export interface RoomPrice {
+export type UnavailableReason = 'sold_out' | 'min_nights' | 'too_many_guests'
+
+export interface RoomPrice extends Omit<StayPrice, 'slug'> {
   listingId: string
-  fromPaise: number
-  tonight: TonightOffer | null
+  /** Why this room cannot be had on the chosen dates. */
+  unavailable: { reason: UnavailableReason; minNights: number } | null
 }

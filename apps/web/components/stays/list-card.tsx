@@ -2,6 +2,7 @@ import type { StayCard } from '@easybook/contracts'
 import { TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { ViewTransition } from 'react'
+import { type Search, stayPath } from '@/lib/search'
 import { placeText, rankAmenities } from '@/lib/stay-text'
 import { fill, text } from '@/lib/text'
 import { AMENITY_ICONS } from './amenity-list'
@@ -11,8 +12,9 @@ import { ListPrice } from './live-price'
 const SHOWN = 4
 
 /** A stay on the results page: photos on the left, what decides a booking on the right. */
-export function ListCard({ stay, eager }: { stay: StayCard; eager: boolean }) {
-  const href = `/stays/${stay.slug}`
+export function ListCard(props: { stay: StayCard; search: Search; eager: boolean }) {
+  const { stay, search, eager } = props
+  const href = stayPath(stay.slug, search)
   const amenities = rankAmenities(stay.amenities)
   return (
     <ViewTransition default="stay-card">
@@ -56,7 +58,7 @@ export function ListCard({ stay, eager }: { stay: StayCard; eager: boolean }) {
           </ul>
           <p className="mt-3">{fill(text.card.sleeps, { count: stay.maxGuests })}</p>
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-5">
-            <ListPrice id={stay.slug} hasOffer={stay.hasOffer} />
+            <ListPrice id={stay.slug} hasOffer={stay.hasOffer} dated={search.checkIn !== null} />
             <Link
               href={`${href}#rooms`}
               prefetch={false}

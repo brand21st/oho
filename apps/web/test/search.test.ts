@@ -1,11 +1,17 @@
 import { expect, test } from 'vitest'
+import { addMonths, stayText } from '../lib/dates'
 import { EMPTY_SEARCH, filterCount, parseSearch, searchQuery } from '../lib/search'
 import { highlightsText, placeText, roomSleepsText } from '../lib/stay-text'
 
+const TODAY = '2026-12-26'
+const parse = (params: Parameters<typeof parseSearch>[0]) => parseSearch(params, TODAY)
+
 test('reads a full address and writes the same one', () => {
-  const search = parseSearch({
+  const search = parse({
     where: ' Fort Kochi ',
     guests: '4',
+    checkIn: '2027-01-11',
+    checkOut: '2027-01-13',
     kind: ['resort', 'hotel'],
     city: ['Goa', 'Goa', ''],
     amenity: 'garden',
@@ -18,6 +24,8 @@ test('reads a full address and writes the same one', () => {
     ...EMPTY_SEARCH,
     where: 'Fort Kochi',
     guests: 4,
+    checkIn: '2027-01-11',
+    checkOut: '2027-01-13',
     kind: ['hotel', 'resort'],
     city: ['Goa'],
     amenity: ['garden'],
@@ -27,7 +35,7 @@ test('reads a full address and writes the same one', () => {
     page: 2,
   })
   expect(searchQuery(search)).toBe(
-    '?where=Fort+Kochi&guests=4&kind=hotel&kind=resort&city=Goa&amenity=garden&offer=1&min=1500&sort=price_low&page=2',
+    '?where=Fort+Kochi&guests=4&checkIn=2027-01-11&checkOut=2027-01-13&kind=hotel&kind=resort&city=Goa&amenity=garden&offer=1&min=1500&sort=price_low&page=2',
   )
   expect(filterCount(search)).toBe(6)
 })
@@ -35,14 +43,38 @@ test('reads a full address and writes the same one', () => {
 test('ignores anything unusable', () => {
   for (const guests of ['0', '31', 'abc', '1.5', '-2']) {
     expect(
-      parseSearch({ guests, kind: 'castle', amenity: 'tv', offer: 'yes', sort: 'name', page: '0' }),
+      parse({ guests, kind: 'castle', amenity: 'tv', offer: 'yes', sort: 'name', page: '0' }),
     ).toEqual(EMPTY_SEARCH)
   }
-  expect(parseSearch({ min: '5000', max: '2000' })).toEqual(EMPTY_SEARCH)
-  expect(parseSearch({ where: ['Goa', 'Coorg'] }).where).toBe('Goa')
-  expect(parseSearch({ where: 'x'.repeat(200) }).where).toHaveLength(60)
-  expect(parseSearch({ where: '\0goa' }).where).toBe('goa')
+  expect(parse({ min: '5000', max: '2000' })).toEqual(EMPTY_SEARCH)
+  expect(parse({ where: ['Goa', 'Coorg'] }).where).toBe('Goa')
+  expect(parse({ where: 'x'.repeat(200) }).where).toHaveLength(60)
+  expect(parse({ where: '\0goa' }).where).toBe('goa')
   expect(searchQuery(EMPTY_SEARCH)).toBe('')
+})
+
+test('dates that cannot be booked are dropped, so old links still work', () => {
+  for (const [checkIn, checkOut] of [
+    ['2026-12-25', '2026-12-27'], // begins in the past
+    ['2027-01-11', '2027-01-11'],
+    ['2027-01-13', '2027-01-11'],
+    ['2027-02-30', '2027-03-02'],
+    ['2027-01-11', '2027-06-11'],
+    ['2027-01-11', ''],
+  ])
+    expect(parse({ checkIn, checkOut })).toEqual(EMPTY_SEARCH)
+  const tonight = parse({ checkIn: TODAY, checkOut: '2026-12-27' })
+  expect(tonight).toMatchObject({ checkIn: TODAY, checkOut: '2026-12-27', guests: 2 })
+  expect(filterCount(tonight)).toBe(0)
+})
+
+test('dates read naturally', () => {
+  const say = (checkIn: string, checkOut: string) => stayText({ checkIn, checkOut }, TODAY)
+  expect(say('2027-01-11', '2027-01-13')).toBe('11 – 13 Jan')
+  expect(say('2026-12-30', '2027-01-02')).toBe('30 Dec – 2 Jan')
+  expect(say('2028-01-11', '2028-01-13')).toBe('11 – 13 Jan 2028')
+  expect(addMonths('2027-01-31', 1)).toBe('2027-02-28')
+  expect(addMonths('2027-01-15', -2)).toBe('2026-11-15')
 })
 
 test('place and room text reads naturally', () => {

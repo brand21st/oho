@@ -48,6 +48,19 @@ export const DEMO_OFFERS: Record<string, number> = {
   'palm-grove-house': 15,
   'green-window-house': 10,
 }
+/**
+ * Made-up bookings, counted in days from the day of seeding, so a search by dates leaves some places
+ * out. `cheapest` takes only the cheapest room.
+ */
+export const DEMO_BOOKED: Record<string, { from: number; nights: number; cheapest?: true }> = {
+  'palm-grove-house': { from: 7, nights: 3 },
+  'laterite-point': { from: 7, nights: 2 },
+  'jal-bagh': { from: 7, nights: 4 },
+  'chitra-haveli': { from: 7, nights: 3 },
+  'hotel-ochre': { from: 5, nights: 3 },
+  'kabani-hill-resort': { from: 8, nights: 2 },
+  'stillwater-cottages': { from: 7, nights: 3, cheapest: true },
+}
 /** Made-up page views, so the demo has something trending. */
 export const DEMO_VIEWS: Record<string, number> = {
   'jal-bagh': 184,

@@ -32,15 +32,14 @@ if (!process.env.REDIS_URL && !(await isOpen(6379))) {
   process.exit(1)
 }
 
-// The website reads this package's compiled output.
-execFileSync(
-  process.execPath,
-  ['node_modules/typescript/bin/tsc', '-p', 'packages/contracts/tsconfig.build.json'],
-  {
-    cwd: root,
-    stdio: 'inherit',
-  },
-)
+// The website reads the compiled output of these packages.
+for (const name of ['contracts', 'domain']) {
+  execFileSync(
+    process.execPath,
+    ['node_modules/typescript/bin/tsc', '-p', `packages/${name}/tsconfig.build.json`],
+    { cwd: root, stdio: 'inherit' },
+  )
+}
 
 console.log('Starting the database. The first start takes a little longer.')
 const stopDatabase = await startLocalDatabase(join(root, '.data/pg'))

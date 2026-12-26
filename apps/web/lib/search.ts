@@ -7,11 +7,18 @@ import {
   STAY_SORTS,
   type StaySort,
 } from '@easybook/contracts'
+import { readStay } from './dates'
+
+/** Used until the visitor says how many they are. */
+export const USUAL_GUESTS = 2
 
 /** Everything the address of the results page can hold. Prices are in rupees. */
 export interface Search {
   where: string
   guests: number | null
+  /** Both dates are set, or neither. */
+  checkIn: string | null
+  checkOut: string | null
   kind: PropertyKind[]
   city: string[]
   amenity: AmenityKey[]
@@ -34,12 +41,22 @@ export const NO_FILTERS = {
   page: 1,
 } satisfies Partial<Search>
 
-export const EMPTY_SEARCH: Search = { where: '', guests: null, ...NO_FILTERS, sort: 'recommended' }
+export const EMPTY_SEARCH: Search = {
+  where: '',
+  guests: null,
+  checkIn: null,
+  checkOut: null,
+  ...NO_FILTERS,
+  sort: 'recommended',
+}
 
 type Params = Record<string, string | string[] | undefined>
 
-/** Reads the page address. Anything unusable is ignored, so an edited link never breaks the page. */
-export function parseSearch(params: Params): Search {
+/**
+ * Reads the page address. Anything unusable is ignored, so an edited link never breaks the page, and
+ * an old link whose dates have passed still finds stays.
+ */
+export function parseSearch(params: Params, today: string): Search {
   const all = (name: string) =>
     [params[name] ?? []].flat().map((value) => value.replaceAll('\0', '').trim())
   const one = (name: string) => all(name)[0] ?? ''
@@ -51,9 +68,12 @@ export function parseSearch(params: Params): Search {
     options.filter((option) => all(name).includes(option))
   const min = number('min', 9_999_999)
   const max = number('max', 9_999_999)
+  const stay = readStay(one('checkIn'), one('checkOut'), today)
   return {
     where: one('where').slice(0, 60),
-    guests: number('guests', MAX_SEARCH_GUESTS),
+    guests: number('guests', MAX_SEARCH_GUESTS) ?? (stay && USUAL_GUESTS),
+    checkIn: stay?.checkIn ?? null,
+    checkOut: stay?.checkOut ?? null,
     kind: chosen(PROPERTY_KINDS, 'kind'),
     city: [...new Set(all('city'))].filter((city) => city && city.length <= 60).slice(0, 40),
     amenity: chosen(AMENITIES, 'amenity'),
@@ -67,10 +87,13 @@ export function parseSearch(params: Params): Search {
 
 /** The search as address parts, with everything that is not set left out. */
 export function searchEntries(search: Partial<Search>): [string, string][] {
-  const { where, guests, kind, city, amenity, offer, trending, min, max, sort, page } = search
+  const { where, guests, checkIn, checkOut, kind, city, amenity } = search
+  const { offer, trending, min, max, sort, page } = search
   const entries: [string, string | number | false | null | undefined][] = [
     ['where', where],
     ['guests', guests],
+    ['checkIn', checkIn],
+    ['checkOut', checkOut],
     ...(kind ?? []).map((value): [string, string] => ['kind', value]),
     ...(city ?? []).map((value): [string, string] => ['city', value]),
     ...(amenity ?? []).map((value): [string, string] => ['amenity', value]),
@@ -91,6 +114,16 @@ export function searchQuery(search: Partial<Search>): string {
 }
 
 export const staysPath = (search: Partial<Search>) => `/stays${searchQuery(search)}`
+
+/** One stay, with the dates and guests carried over from the search. */
+export const stayPath = (
+  slug: string,
+  { guests, checkIn, checkOut }: Partial<Pick<Search, 'guests' | 'checkIn' | 'checkOut'>>,
+) => `/stays/${slug}${searchQuery({ guests, checkIn, checkOut })}`
+
+/** The chosen dates of a search, if there are any. */
+export const searchDates = ({ checkIn, checkOut }: Search) =>
+  checkIn && checkOut ? { checkIn, checkOut } : null
 
 /** How many filters are on. A price range counts once. */
 export function filterCount(search: Search): number {

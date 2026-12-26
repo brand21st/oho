@@ -1,3 +1,4 @@
+import { indiaToday } from '@easybook/domain'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -41,7 +42,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function HomePage({ searchParams }: Props) {
   // Results used to live here, so older links still arrive with a search. A category was an amenity.
   const { category, ...params } = await searchParams
-  const old = searchQuery(parseSearch({ ...params, ...(category && { amenity: category }) }))
+  const today = indiaToday(new Date())
+  const old = searchQuery(parseSearch({ ...params, ...(category && { amenity: category }) }, today))
   if (old) redirect(`/stays${old}`)
 
   const stays = await loadStays()
@@ -74,7 +76,7 @@ export default async function HomePage({ searchParams }: Props) {
       <main className="pb-20">
         {/* The search stays at the top of the screen for as long as this block is in view. */}
         <div>
-          <SearchBar search={EMPTY_SEARCH} />
+          <SearchBar search={EMPTY_SEARCH} today={today} />
           <div className={WIDTH}>
             <CategoryRow />
           </div>
@@ -112,7 +114,7 @@ export default async function HomePage({ searchParams }: Props) {
             {stays === null ? (
               <StaysError />
             ) : stays.length === 0 ? (
-              <StaysEmpty />
+              <StaysEmpty today={today} />
             ) : (
               <>
                 <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

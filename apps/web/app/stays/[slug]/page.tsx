@@ -1,3 +1,4 @@
+import { indiaToday } from '@easybook/domain'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -7,12 +8,17 @@ import { DemoStrip } from '@/components/demo-strip'
 import { AmenityList } from '@/components/stays/amenity-list'
 import { CountView } from '@/components/stays/count-view'
 import { Gallery } from '@/components/stays/gallery'
-import { LivePrice, PriceProvider } from '@/components/stays/live-price'
+import { LivePrice } from '@/components/stays/live-price'
+import { RoomDates } from '@/components/stays/room-dates'
 import { getStay } from '@/lib/api'
+import { parseSearch, searchDates, staysPath } from '@/lib/search'
 import { placeText, roomSleepsText } from '@/lib/stay-text'
 import { fill, text } from '@/lib/text'
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 const loadStay = cache(getStay)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -25,9 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function StayPage({ params }: Props) {
+export default async function StayPage({ params, searchParams }: Props) {
   const stay = await loadStay((await params).slug)
   if (!stay) notFound()
+  const today = indiaToday(new Date())
+  const search = parseSearch(await searchParams, today)
+  const { guests, checkIn, checkOut } = search
 
   return (
     <>
@@ -36,7 +45,7 @@ export default async function StayPage({ params }: Props) {
         <div className="mx-auto flex max-w-[76rem] items-center justify-between px-4 py-3 sm:px-8">
           <BrandLink />
           <Link
-            href="/stays"
+            href={staysPath({ guests, checkIn, checkOut })}
             className="inline-flex min-h-11 items-center font-medium hover:underline"
           >
             {text.stay.back}
@@ -59,11 +68,7 @@ export default async function StayPage({ params }: Props) {
             <h2 id="rooms" className="mt-12 text-2xl font-semibold tracking-tight">
               {text.stay.rooms}
             </h2>
-            <p className="mt-1 text-leaf">{text.stay.roomsNote}</p>
-            <PriceProvider
-              url={`/api/public/stays/${encodeURIComponent(stay.slug)}/prices`}
-              idField="listingId"
-            >
+            <RoomDates slug={stay.slug} today={today} plan={{ dates: searchDates(search), guests }}>
               <ul className="mt-4 border-t border-mist" aria-labelledby="rooms">
                 {stay.rooms.map((room) => (
                   <li
@@ -79,7 +84,7 @@ export default async function StayPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
-            </PriceProvider>
+            </RoomDates>
           </div>
 
           <aside>

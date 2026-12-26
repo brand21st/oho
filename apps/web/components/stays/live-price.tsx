@@ -1,13 +1,11 @@
 'use client'
 
-import type { TonightOffer } from '@easybook/contracts'
+import type { RoomPrice, StayPrice, TonightOffer } from '@easybook/contracts'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { nightsText } from '@/lib/dates'
 import { fill, formatPaise, text } from '@/lib/text'
 
-interface Price {
-  fromPaise: number
-  tonight: TonightOffer | null
-}
+type Price = Omit<StayPrice, 'slug'> & Partial<Pick<RoomPrice, 'unavailable'>>
 type Prices = Map<string, Price> | 'loading' | 'failed'
 const PricesContext = createContext<Prices>('loading')
 
@@ -46,6 +44,15 @@ function usePrice(id: string): Price | 'loading' | undefined {
   return prices.get(id)
 }
 
+/** The lower price and the usual one, for the chosen dates or for tonight. */
+function offerOf({ dated, tonight }: Price): TonightOffer | null {
+  if (!dated) return tonight
+  const { perNightPaise, usualPerNightPaise } = dated
+  return usualPerNightPaise === null
+    ? null
+    : { paise: perNightPaise, usualPaise: usualPerNightPaise }
+}
+
 /** Tonight's offer beside the usual price, or the lowest price of the next 60 days. */
 export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?: boolean }) {
   const price = usePrice(id)
@@ -58,6 +65,7 @@ export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?:
     )
   }
   if (!price) return <span className="key-tag">{text.price.failed}</span>
+  if (price.dated) return <DatedPriceTag price={price} dated={price.dated} />
   const { tonight } = price
   if (!tonight) {
     return (
@@ -79,22 +87,66 @@ export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?:
   )
 }
 
+/** A room on the chosen dates: its price per night and in total, or why it cannot be had. */
+function DatedPriceTag({ price, dated }: { price: Price; dated: NonNullable<Price['dated']> }) {
+  const { unavailable } = price
+  if (unavailable) {
+    return (
+      <p className="font-medium text-leaf">
+        {fill(text.price[unavailable.reason], { count: unavailable.minNights })}
+      </p>
+    )
+  }
+  const offer = offerOf(price)
+  return (
+    <div className="flex flex-col items-start gap-1.5 sm:items-end">
+      <span className="key-tag key-tag-hung gap-1.5">
+        {fill(text.price.perNight, { price: formatPaise(dated.perNightPaise) })}
+      </span>
+      <p className="text-sm text-leaf tabular-nums">
+        {offer && (
+          <>
+            <span className="sr-only">{text.price.usually} </span>
+            <s className="price-struck">{formatPaise(offer.usualPaise)}</s>{' '}
+          </>
+        )}
+        {fill(text.price.noteStay, {
+          price: formatPaise(dated.totalPaise),
+          nights: nightsText(dated.nights),
+        })}
+      </p>
+    </div>
+  )
+}
+
 /**
  * The price in the results: large, with the usual price and the saving beside it. The note is there
  * from the start, so nothing moves when the price arrives.
  */
-export function ListPrice({ id, hasOffer }: { id: string; hasOffer: boolean }) {
+export function ListPrice(props: { id: string; hasOffer: boolean; dated: boolean }) {
+  const { id, hasOffer, dated: hasDates } = props
   const price = usePrice(id)
   if (!price) return <p className="text-leaf">{text.price.failed}</p>
   const loaded = price === 'loading' ? null : price
-  const tonight = loaded ? loaded.tonight : null
+  const offer = loaded && offerOf(loaded)
+  const dated = loaded?.dated
+  const note = dated
+    ? fill(text.price.noteNight, {
+        price: formatPaise(dated.totalPaise),
+        nights: nightsText(dated.nights),
+      })
+    : hasDates
+      ? text.price.noteNightLoading
+      : (loaded ? offer : hasOffer)
+        ? text.price.noteTonight
+        : text.price.noteFrom
   return (
     <div className="min-w-0 basis-56 grow">
       <p className="flex h-9 items-baseline gap-x-2.5 whitespace-nowrap tabular-nums">
         {loaded ? (
           <span className="font-display text-[1.75rem] leading-9 font-bold tracking-tight">
-            {tonight
-              ? formatPaise(tonight.paise)
+            {offer || dated
+              ? formatPaise(offer?.paise ?? loaded.fromPaise)
               : fill(text.price.fromShort, { price: formatPaise(loaded.fromPaise) })}
           </span>
         ) : (
@@ -104,19 +156,17 @@ export function ListPrice({ id, hasOffer }: { id: string; hasOffer: boolean }) {
             className="h-6 w-32 self-center rounded-sm bg-mist motion-safe:animate-pulse"
           />
         )}
-        {tonight && (
+        {offer && (
           <>
             <span className="sr-only">{text.price.usually}</span>
-            <s className="price-struck text-leaf">{formatPaise(tonight.usualPaise)}</s>
+            <s className="price-struck text-leaf">{formatPaise(offer.usualPaise)}</s>
             <span className="self-center rounded-sm bg-marigold px-2 py-0.5 text-sm font-semibold text-ink-deep">
-              {fill(text.price.off, { percent: percentOff(tonight) })}
+              {fill(text.price.off, { percent: percentOff(offer) })}
             </span>
           </>
         )}
       </p>
-      <p className="text-sm text-leaf">
-        {(loaded ? tonight : hasOffer) ? text.price.noteTonight : text.price.noteFrom}
-      </p>
+      <p className="text-sm text-leaf tabular-nums">{note}</p>
     </div>
   )
 }

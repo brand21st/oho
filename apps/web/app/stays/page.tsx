@@ -1,3 +1,4 @@
+import { indiaToday } from '@easybook/domain'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import { BrandLink } from '@/components/brand-link'
@@ -14,7 +15,8 @@ import { SearchBar } from '@/components/stays/search-bar'
 import { ShowMore } from '@/components/stays/show-more'
 import { actionClass, StaysEmpty, StaysError } from '@/components/stays/stays-message'
 import { findStays } from '@/lib/api'
-import { parseSearch, type Search, searchQuery } from '@/lib/search'
+import { guestsText, stayText } from '@/lib/dates'
+import { parseSearch, type Search, searchDates, searchQuery, USUAL_GUESTS } from '@/lib/search'
 import { fill, text } from '@/lib/text'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -30,7 +32,7 @@ const loadResults = cache(async (query: string) => {
 })
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const search = parseSearch(await searchParams)
+  const search = parseSearch(await searchParams, indiaToday(new Date()))
   const results = await loadResults(searchQuery(search))
   return {
     title: search.where
@@ -41,20 +43,30 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function StaysPage({ searchParams }: Props) {
-  const search = parseSearch(await searchParams)
-  const { where, guests } = search
+  const today = indiaToday(new Date())
+  const search = parseSearch(await searchParams, today)
+  const { where, guests, checkIn, checkOut } = search
+  const dates = searchDates(search)
   const results = await loadResults(searchQuery(search))
   const count = results?.total ?? 0
 
   return (
-    <PriceProvider url={`/api/public/stays/prices${searchQuery({ where, guests })}`} idField="slug">
+    <PriceProvider
+      url={`/api/public/stays/prices${searchQuery({ where, guests, checkIn, checkOut })}`}
+      idField="slug"
+    >
       <FilterProvider search={search}>
         <SkipLink />
         {results?.stays.some((stay) => stay.isDemo) && <DemoStrip />}
         <header className="list-header on-ink sticky top-0 z-20 bg-ink text-paper">
           <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 sm:gap-8 sm:px-8">
             <BrandLink short />
-            <SearchBar key={`${where}/${guests}`} search={search} docked />
+            <SearchBar
+              key={`${where}/${guests}/${checkIn}/${checkOut}`}
+              search={search}
+              today={today}
+              docked
+            />
           </div>
         </header>
 
@@ -73,12 +85,22 @@ export default async function StaysPage({ searchParams }: Props) {
           <section id="stays" aria-labelledby="stays-title" className="min-w-0 pt-6">
             <ResultsInView query={searchQuery({ ...search, page: 1 })} target="stays" />
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <h1
-                id="stays-title"
-                className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl"
-              >
-                {results ? heading(search, count) : text.results.headingFailed}
-              </h1>
+              <div>
+                <h1
+                  id="stays-title"
+                  className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl"
+                >
+                  {results ? heading(search, count) : text.results.headingFailed}
+                </h1>
+                {dates && count > 0 && (
+                  <p className="mt-1 text-leaf">
+                    {fill(text.results.free, {
+                      dates: stayText(dates, today),
+                      guests: guestsText(guests ?? USUAL_GUESTS),
+                    })}
+                  </p>
+                )}
+              </div>
               {count > 0 && <SortSelect />}
             </div>
             <ActiveFilters />
@@ -87,12 +109,12 @@ export default async function StaysPage({ searchParams }: Props) {
               {results === null ? (
                 <StaysError />
               ) : count === 0 ? (
-                <StaysEmpty />
+                <StaysEmpty search={search} today={today} />
               ) : (
                 <>
                   <div className="mt-5 grid gap-5">
                     {results.stays.map((stay, index) => (
-                      <ListCard key={stay.slug} stay={stay} eager={index < 2} />
+                      <ListCard key={stay.slug} stay={stay} search={search} eager={index < 2} />
                     ))}
                   </div>
                   {results.stays.length < count && (

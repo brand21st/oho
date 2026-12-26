@@ -102,7 +102,9 @@ export function PriceFilter() {
       <p className="font-medium tabular-nums">
         {fill(text.filters.range, { min: formatRupees(min), max: formatRupees(max) })}
       </p>
-      <p className="text-sm text-leaf">{text.filters.priceNote}</p>
+      <p className="text-sm text-leaf">
+        {search.checkIn ? text.filters.priceNoteDates : text.filters.priceNote}
+      </p>
     </div>
   )
 }
