@@ -150,7 +150,6 @@
   },
   "price": {
     "from": "From {price} + taxes",
-    "tonight": "Tonight",
     "usually": "instead of",
     "taxes": "+ taxes",
     "offer": "Tonight’s offer",
@@ -160,10 +159,8 @@
     "off": "{percent}% off",
     "noteTonight": "Tonight, before taxes",
     "noteFrom": "Lowest in the next 60 days, before taxes",
-    "perNight": "{price} a night + taxes",
     "noteNight": "a night, {price} for {nights} before taxes",
     "noteNightLoading": "a night, before taxes",
-    "noteStay": "{price} for {nights}, before taxes",
     "sold_out": "Not free on these dates",
     "min_nights": "Takes stays of {count} nights or more",
     "too_many_guests": "Too small for your group",
@@ -174,7 +171,6 @@
     "about": "About this place",
     "amenities": "What you will find",
     "rooms": "Rooms and prices",
-    "roomsNote": "Lowest nightly price in the next 60 days, before tax.",
     "sleeps": "Up to {adults} adults and {children} children",
     "sleepsOneChild": "Up to {adults} adults and 1 child",
     "sleepsAdults": "Up to {adults} adults",
@@ -184,7 +180,9 @@
     "photos": "See all {count} photos",
     "photosTitle": "Photos of {name}",
     "closePhotos": "Close photos",
-    "roomsNoteDates": "Prices for your {nights}, shown per night before tax."
+    "noRoom": "No room fits these dates and guests",
+    "seeRooms": "See rooms",
+    "plan": "Price, dates and guests"
   },
   "amenity": {
     "wifi": "Wi-Fi",

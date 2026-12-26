@@ -43,12 +43,12 @@ export const AMENITY_ICONS: Record<AmenityKey, LucideIcon> = {
 
 export function AmenityList({ amenities }: { amenities: AmenityKey[] }) {
   return (
-    <ul className="mt-4 grid gap-3">
+    <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
       {amenities.map((amenity) => {
         const Icon = AMENITY_ICONS[amenity]
         return (
           <li key={amenity} className="flex items-center gap-3">
-            <Icon className="size-5 shrink-0 text-leaf" aria-hidden="true" />
+            <Icon className="size-6 shrink-0 text-leaf" aria-hidden="true" />
             {text.amenity[amenity]}
           </li>
         )

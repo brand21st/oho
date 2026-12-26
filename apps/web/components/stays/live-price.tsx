@@ -53,76 +53,35 @@ export function offerOf({ dated, tonight }: Price): TonightOffer | null {
     : { paise: perNightPaise, usualPaise: usualPerNightPaise }
 }
 
-/** Tonight's offer beside the usual price, or the lowest price of the next 60 days. */
-export function LivePrice({ id }: { id: string }) {
+/** What one room costs, or why it cannot be had on the chosen dates. */
+export function RoomRate({ id, dated }: { id: string; dated: boolean }) {
   const price = usePrice(id)
-  if (price === 'loading') {
-    return (
-      <span className="key-tag opacity-60">
-        <span className="sr-only">{text.price.loading}</span>
-        <span className="h-2 w-28 rounded-full bg-ink-deep/30" aria-hidden="true" />
-      </span>
-    )
-  }
-  if (!price) return <span className="key-tag">{text.price.failed}</span>
-  if (price.dated) return <DatedPriceTag price={price} dated={price.dated} />
-  const { tonight } = price
-  if (!tonight) {
-    return (
-      <span className="key-tag key-tag-hung">
-        {fill(text.price.from, { price: formatPaise(price.fromPaise) })}
-      </span>
-    )
-  }
+  const unavailable = typeof price === 'object' && price.unavailable
+  if (!unavailable) return <ListPrice id={id} dated={dated} />
   return (
-    <span className="key-tag key-tag-hung gap-1.5">
-      <span>
-        {text.price.tonight} {formatPaise(tonight.paise)}
-      </span>
-      <span className="sr-only">{text.price.usually}</span>
-      <s className="price-struck font-medium">{formatPaise(tonight.usualPaise)}</s>
-      <span>{text.price.taxes}</span>
-    </span>
+    <p className="basis-56 font-medium text-leaf">
+      {fill(text.price[unavailable.reason], { count: unavailable.minNights })}
+    </p>
   )
 }
 
-/** A room on the chosen dates: its price per night and in total, or why it cannot be had. */
-function DatedPriceTag({ price, dated }: { price: Price; dated: NonNullable<Price['dated']> }) {
-  const { unavailable } = price
-  if (unavailable) {
-    return (
-      <p className="font-medium text-leaf">
-        {fill(text.price[unavailable.reason], { count: unavailable.minNights })}
-      </p>
-    )
-  }
-  const offer = offerOf(price)
-  return (
-    <div className="flex flex-col items-start gap-1.5 sm:items-end">
-      <span className="key-tag key-tag-hung gap-1.5">
-        {fill(text.price.perNight, { price: formatPaise(dated.perNightPaise) })}
-      </span>
-      <p className="text-sm text-leaf tabular-nums">
-        {offer && (
-          <>
-            <span className="sr-only">{text.price.usually} </span>
-            <s className="price-struck">{formatPaise(offer.usualPaise)}</s>{' '}
-          </>
-        )}
-        {fill(text.price.noteStay, {
-          price: formatPaise(dated.totalPaise),
-          nights: nightsText(dated.nights),
-        })}
-      </p>
-    </div>
-  )
+/** The lowest price among the rooms that can be had. */
+export function LowestPrice({ dated }: { dated: boolean }) {
+  const prices = usePrices()
+  if (typeof prices === 'string') return <ListPrice id="" dated={dated} />
+  const nightly = (price: Price) => offerOf(price)?.paise ?? price.fromPaise
+  const [lowest] = [...prices]
+    .filter(([, price]) => !price.unavailable)
+    .sort(([, a], [, b]) => nightly(a) - nightly(b))
+  if (lowest) return <ListPrice id={lowest[0]} dated={dated} />
+  return <p className="font-medium">{prices.size > 0 ? text.stay.noRoom : text.price.failed}</p>
 }
 
 /**
- * The price in the results: large, with the usual price and the saving beside it. The note is there
+ * The price of a stay or room: large, with the usual price and the saving beside it. The note is there
  * from the start, so nothing moves when the price arrives.
  */
-export function ListPrice(props: { id: string; hasOffer: boolean; dated: boolean }) {
+export function ListPrice(props: { id: string; hasOffer?: boolean; dated: boolean }) {
   const { id, hasOffer, dated: hasDates } = props
   const price = usePrice(id)
   if (!price) return <p className="text-leaf">{text.price.failed}</p>
@@ -159,7 +118,7 @@ export function ListPrice(props: { id: string; hasOffer: boolean; dated: boolean
           <>
             <span className="sr-only">{text.price.usually}</span>
             <s className="price-struck text-leaf">{formatPaise(offer.usualPaise)}</s>
-            <span className="self-center rounded-full bg-marigold px-2.5 py-0.5 text-sm font-semibold text-ink-deep">
+            <span className="saving self-center rounded-full bg-marigold px-2.5 py-0.5 text-sm font-semibold text-ink-deep">
               {fill(text.price.off, { percent: percentOff(offer) })}
             </span>
           </>

@@ -5,10 +5,12 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { BrandLink } from '@/components/brand-link'
 import { DemoStrip } from '@/components/demo-strip'
+import { SavedLink } from '@/components/home/saved-link'
+import { SiteFooter } from '@/components/home/site-footer'
 import { AmenityList } from '@/components/stays/amenity-list'
 import { CountView } from '@/components/stays/count-view'
 import { Gallery } from '@/components/stays/gallery'
-import { LivePrice } from '@/components/stays/live-price'
+import { RoomRate } from '@/components/stays/live-price'
 import { RememberStay } from '@/components/stays/remember-stay'
 import { RoomDates } from '@/components/stays/room-dates'
 import { SaveButton } from '@/components/stays/save-button'
@@ -23,6 +25,7 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 const loadStay = cache(getStay)
+const titleClass = 'text-xl font-semibold tracking-tight sm:text-[1.375rem]'
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const stay = await loadStay((await params).slug)
@@ -40,75 +43,83 @@ export default async function StayPage({ params, searchParams }: Props) {
   const today = indiaToday(new Date())
   const search = parseSearch(await searchParams, today)
   const { guests, checkIn, checkOut } = search
+  const dates = searchDates(search)
   const { slug, name, kind, city, state, photos } = stay
   const tile = { slug, name, kind, city, state, photos: photos.slice(0, 1) }
 
   return (
     <>
       {stay.isDemo && <DemoStrip />}
-      <header className="on-ink bg-ink text-paper">
-        <div className="mx-auto flex max-w-[76rem] items-center justify-between px-4 py-3 sm:px-8">
+      <header className="border-b border-mist bg-white">
+        <div className="mx-auto flex max-w-[76rem] items-center justify-between gap-2 px-4 py-3 sm:px-8">
           <BrandLink />
-          <Link
-            href={staysPath({ guests, checkIn, checkOut })}
-            className="inline-flex min-h-11 items-center font-medium hover:underline"
-          >
-            {text.stay.back}
-          </Link>
+          <div className="flex items-center">
+            <Link
+              href={staysPath({ guests, checkIn, checkOut })}
+              className="inline-flex min-h-11 items-center rounded-full px-4 font-medium hover:bg-mist"
+            >
+              {text.stay.back}
+            </Link>
+            <SavedLink />
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[76rem] px-4 pb-20 sm:px-8">
-        <div className="mt-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-          <h1 className="text-[clamp(2rem,5vw,3.5rem)] leading-none font-bold tracking-[-0.025em]">
-            {stay.name}
-          </h1>
+      <main className="mx-auto max-w-[76rem] px-4 pb-14 sm:px-8">
+        <div className="mt-6 flex items-start justify-between gap-x-4">
+          <div>
+            <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{name}</h1>
+            <p className="mt-0.5 text-leaf">{placeText(stay)}</p>
+          </div>
           <SaveButton words stay={tile} />
         </div>
-        <p className="mt-3 text-lg text-leaf">{placeText(stay)}</p>
-        <Gallery photos={stay.photos} name={stay.name} slug={stay.slug} />
-        <CountView slug={stay.slug} />
+        <Gallery photos={photos} name={name} slug={slug} />
+        <CountView slug={slug} />
         <RememberStay stay={tile} />
 
-        <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_20rem]">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">{text.stay.about}</h2>
-            <p className="mt-3 max-w-[65ch] text-lg">{stay.description}</p>
-
-            <h2 id="rooms" className="mt-12 text-2xl font-semibold tracking-tight">
-              {text.stay.rooms}
-            </h2>
-            <RoomDates slug={stay.slug} today={today} plan={{ dates: searchDates(search), guests }}>
-              <ul className="mt-4 border-t border-mist" aria-labelledby="rooms">
-                {stay.rooms.map((room) => (
-                  <li
-                    key={room.listingId}
-                    className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-mist py-5"
-                  >
-                    <div className="min-w-0 basis-80 grow">
-                      <h3 className="text-xl font-semibold tracking-tight">{room.name}</h3>
-                      <p>{room.description}</p>
-                      <p className="text-leaf">{roomSleepsText(room)}</p>
-                    </div>
-                    <LivePrice id={room.listingId} />
-                  </li>
-                ))}
-              </ul>
-            </RoomDates>
-          </div>
-
-          <aside>
-            <div className="rounded-md bg-mist p-6">
-              <h2 className="text-xl font-semibold tracking-tight">{text.stay.soonTitle}</h2>
-              <p className="mt-2">{text.stay.soonBody}</p>
-              <p className="mt-4">
-                {fill(text.stay.times, { checkIn: stay.checkInTime, checkOut: stay.checkOutTime })}
-              </p>
-            </div>
-            <h2 className="mt-10 text-2xl font-semibold tracking-tight">{text.stay.amenities}</h2>
-            <AmenityList amenities={stay.amenities} />
-          </aside>
-        </div>
+        <RoomDates
+          slug={slug}
+          today={today}
+          plan={{ dates, guests }}
+          about={
+            <>
+              <h2 className={titleClass}>{text.stay.about}</h2>
+              <p className="mt-2 max-w-[65ch] text-lg">{stay.description}</p>
+            </>
+          }
+        >
+          {/* On phones the dates sit right above, and a link to the rooms shows them too. */}
+          <h2 id="rooms" className={`max-lg:scroll-mt-52 ${titleClass}`}>
+            {text.stay.rooms}
+          </h2>
+          <ul
+            className="mt-4 divide-y divide-mist rounded-[1.25rem] border border-mist bg-white"
+            aria-labelledby="rooms"
+          >
+            {stay.rooms.map((room) => (
+              <li
+                key={room.listingId}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5"
+              >
+                <div className="min-w-0 basis-56 grow">
+                  <h3 className="text-lg font-semibold tracking-tight">{room.name}</h3>
+                  <p>{room.description}</p>
+                  <p className="mt-1 text-sm text-leaf">{roomSleepsText(room)}</p>
+                </div>
+                <div className="basis-72">
+                  <RoomRate id={room.listingId} dated={dates !== null} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <h2 className={`mt-10 ${titleClass}`}>{text.stay.amenities}</h2>
+          <AmenityList amenities={stay.amenities} />
+          <h2 className={`mt-10 ${titleClass}`}>{serverText.stay.times}</h2>
+          <p className="mt-2">
+            {fill(text.stay.times, { checkIn: stay.checkInTime, checkOut: stay.checkOutTime })}
+          </p>
+        </RoomDates>
       </main>
+      <SiteFooter today={today} />
     </>
   )
 }
