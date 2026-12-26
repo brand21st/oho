@@ -6,7 +6,7 @@ import { serverText } from '@/lib/server-text'
 export default function NotFound() {
   return (
     <>
-      <header className="on-ink bg-ink px-4 py-3 text-paper sm:px-8">
+      <header className="border-b border-mist bg-white px-4 py-3 sm:px-8">
         <BrandLink />
       </header>
       <main className="px-4 py-20 sm:px-8">

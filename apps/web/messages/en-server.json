@@ -38,5 +38,8 @@
     "pool": "Stays with a pool",
     "heritage": "Heritage houses",
     "garden": "Stays with a garden"
+  },
+  "stay": {
+    "times": "Arriving and leaving"
   }
 }

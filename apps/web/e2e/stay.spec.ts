@@ -27,9 +27,12 @@ test('shows every room with its price', async ({ page, request }) => {
   await page.goto(path)
   const rooms = page.getByRole('list', { name: 'Rooms and prices' }).getByRole('listitem')
   await expect(rooms).toHaveCount(3)
-  await expect(rooms.nth(0)).toContainText('From ₹1,500 + taxes')
+  await expect(rooms.nth(0)).toContainText('From ₹1,500')
   await expect(rooms.nth(2)).toContainText('Whole house')
-  await expect(rooms.nth(2)).toContainText('From ₹3,000 + taxes')
+  await expect(rooms.nth(2)).toContainText('From ₹3,000')
+  await expect(page.getByRole('complementary', { name: 'Price, dates' })).toContainText(
+    'From ₹1,500',
+  ) // the cheapest room
   await expect(page.getByText('Online booking opens soon')).toBeVisible()
 })
 
@@ -43,6 +46,13 @@ test('the photo viewer opens and closes by keyboard', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
   await expect(open).toBeFocused()
+  await page
+    .locator('main')
+    .getByRole('button')
+    .filter({ has: page.getByRole('img') })
+    .first()
+    .click()
+  await expect(viewer).toBeVisible()
 })
 
 test('an unknown stay is a 404 page', async ({ page }) => {
@@ -64,4 +74,28 @@ test('Try again opens the stay once the API is back', async ({ page }) => {
   )
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Blue House')
+})
+
+test('the way to the rooms is always in reach', async ({ page, isMobile }) => {
+  await page.goto('/stays/the-blue-house-wayanad')
+  const button = page.getByRole('link', { name: 'See rooms' }).filter({ visible: true })
+  await expect(button).toHaveCount(1)
+  if (isMobile) await expect(button).toBeInViewport({ ratio: 1 })
+  await button.click()
+  await expect(page.getByRole('heading', { name: 'Rooms and prices' })).toBeInViewport()
+  await expect(page.getByText('Back Room')).toBeInViewport()
+  await expect(page.getByRole('button', { name: /^Dates/ })).toBeInViewport({ ratio: 1 })
+  // The bar on phones has done its work; the card on wide screens stays.
+  await expect(button).toHaveCount(isMobile ? 0 : 1)
+})
+
+test('phones swipe through the photos of a stay', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'wide screens show them side by side')
+  await page.goto('/stays/the-blue-house-wayanad')
+  const photos = page.locator('main').getByRole('img')
+  await photos.first().evaluate((photo) => {
+    const row = photo.closest('.scroll-row')
+    row?.scrollTo({ left: row.clientWidth, behavior: 'instant' })
+  })
+  await expect(photos.nth(1)).toBeInViewport({ ratio: 0.9 })
 })
