@@ -65,7 +65,6 @@ export default async function StaysPage({ searchParams }: Props) {
               key={`${where}/${guests}/${checkIn}/${checkOut}`}
               search={search}
               today={today}
-              docked
             />
           </div>
         </header>

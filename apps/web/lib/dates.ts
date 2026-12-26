@@ -32,6 +32,12 @@ export function daysInMonth(start: string): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
 
+/** Friday to Sunday: this week's while it can still be booked from Friday, else next week's. */
+export function nextWeekend(today: string): StayDates {
+  const checkIn = addDays(today, (12 - weekday(today)) % 7)
+  return { checkIn, checkOut: addDays(checkIn, 2) }
+}
+
 /** "January 2027" */
 export const monthText = (date: string) =>
   `${text.dates.months[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`

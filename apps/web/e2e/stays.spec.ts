@@ -1,18 +1,25 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
+const row = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 const cards = (page: Page) => page.locator('#stays').getByRole('article')
 
 async function openSearch(page: Page) {
-  const summary = page.getByRole('button', { name: /^Anywhere/ })
+  const summary = page.getByRole('button', { name: /^(Anywhere|Start your search)/ })
   if (await summary.isVisible()) await summary.click()
 }
 
-test('the home page leads to the results', async ({ page }) => {
+test('a row title opens the full list', async ({ page }) => {
   await page.goto('/')
-  await expect(cards(page)).toHaveCount(12)
-  await page.getByRole('link', { name: 'See all 24 stays' }).click()
-  await expect(page).toHaveURL(/\/stays$/)
+  await expect(row(page, 'Stay in Kerala').getByRole('article')).toHaveCount(10)
+  await page.getByRole('link', { name: 'Stay in Kerala' }).click()
+  await expect(page).toHaveURL(/\/stays\?where=Kerala$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('10 stays matching “Kerala”')
+})
+
+test('all stays can be listed page by page', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('contentinfo').getByRole('link', { name: 'All stays' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('24 stays in India')
   await expect(cards(page)).toHaveCount(20)
   await page.getByRole('button', { name: 'Show more stays' }).click()
@@ -123,8 +130,11 @@ test('keyboard focus is visible', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to stays' })).toBeFocused()
-  for (const name of ['Homestays', 'See all 24 stays']) {
-    const link = page.getByRole('link', { name, exact: true })
+  for (const link of [
+    page.getByRole('link', { name: 'Trending this week' }).first(),
+    page.getByRole('button', { name: /^Save / }).first(),
+    page.getByRole('tab', { name: 'All places' }),
+  ]) {
     await link.focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
@@ -142,7 +152,7 @@ test('says so when the API is down, and offers a retry', async ({ page }) => {
 test('the phone search opens and closes without losing focus', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'wider screens always show the form')
   await page.goto('/')
-  const summary = page.getByRole('button', { name: /^Anywhere/ })
+  const summary = page.getByRole('button', { name: /^(Anywhere|Start your search)/ })
   await expect(summary).toHaveAttribute('aria-expanded', 'false')
   await summary.click()
   await expect(page.getByLabel('Where to?')).toBeFocused()
@@ -151,29 +161,109 @@ test('the phone search opens and closes without losing focus', async ({ page, is
   await expect(summary).toBeFocused()
 })
 
-test('a category circle opens the stays that have it', async ({ page }) => {
+test('places can be browsed by category', async ({ page }) => {
   await page.goto('/')
+  await page.getByRole('tab', { name: 'All places' }).focus()
+  await page.keyboard.press('ArrowRight')
+  const tab = page.getByRole('tab', { name: 'Sea view' })
+  await expect(tab).toBeFocused()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'Heritage' }).click()
   await page
-    .getByRole('navigation', { name: 'Browse by category' })
-    .getByRole('link', { name: 'Pools' })
+    .getByRole('tabpanel')
+    .getByRole('link', { name: /^Jaipur/ })
     .click()
-  await expect(page).toHaveURL(/\/stays\?amenity=pool$/)
-  await expect(cards(page)).toHaveCount(7)
-  await expect(page.getByRole('button', { name: 'Remove Swimming pool' })).toBeVisible()
+  await expect(page).toHaveURL(/\/stays\?/)
+  await expect(page.getByRole('button', { name: /^Remove Heritage/ })).toBeVisible()
+  await expect(cards(page)).toHaveCount(2)
 })
 
-test('offers and trending lead the home page', async ({ page }) => {
+test('offers, the coming weekend and trending lead the home page', async ({ page }) => {
   await page.goto('/')
-  const offers = page.getByRole('region', { name: 'Tonight’s offers' })
-  await expect(offers.getByRole('article')).toHaveCount(6)
-  const first = offers.getByRole('article').first()
-  await expect(first.locator('s')).toHaveText(/₹/)
-  await expect(first).toContainText(/\d+% off tonight/)
-  await expect(
-    page.getByRole('region', { name: 'Trending this week' }).getByRole('article'),
-  ).toHaveCount(4)
-  await page.getByRole('link', { name: /^Munnar/ }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 stays in Munnar')
+  const names = page.locator('#stays').getByRole('heading', { level: 2 })
+  await expect(names.nth(0)).toHaveText('Tonight’s offers')
+  await expect(names.nth(1)).toHaveText('Free this weekend')
+  await expect(names.nth(2)).toHaveText('Trending this week')
+  const offers = row(page, 'Tonight’s offers').getByRole('article')
+  await expect(offers).toHaveCount(6)
+  await expect(offers.first().locator('s')).toHaveText(/₹/)
+  await expect(offers.first()).toContainText(/\d+% off/)
+  await expect(row(page, 'Trending this week').getByRole('article')).toHaveCount(4)
+
+  const weekend = row(page, 'Free this weekend').getByRole('article').first()
+  await expect(weekend).toContainText(/₹[\d,]+ for 2 nights/)
+  await weekend.getByRole('link').click()
+  await expect(page).toHaveURL(/guests=2&checkIn=[\d-]+&checkOut=[\d-]+$/)
+})
+
+test('a type of stay filters every row', async ({ page }) => {
+  await page.goto('/')
+  const all = await cards(page).count()
+  await page.getByRole('button', { name: 'Homestays' }).click()
+  await expect(page.getByRole('button', { name: 'Homestays' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(cards(page).filter({ hasText: /Hotel in|Resort in/ })).toHaveCount(0)
+  expect(await cards(page).count()).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Stay in Kerala' }).click()
+  await expect(page).toHaveURL(/kind=homestay/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await page.evaluate(() => scrollTo(0, 0)) // the tabs hide once the page has scrolled
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(cards(page)).toHaveCount(all)
+})
+
+test('picking a suggested place leads on to the dates', async ({ page }) => {
+  await page.goto('/')
+  await openSearch(page)
+  await page.getByLabel('Where to?').click()
+  await page.getByLabel('Where to?').fill('mun')
+  await page.getByRole('button', { name: /^Munnar, Kerala/ }).click()
+  await expect(page.getByLabel('Where to?')).toHaveValue('Munnar')
+  await expect(page.getByRole('dialog', { name: 'When do you arrive?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 stays matching “Munnar”')
+})
+
+test('a saved stay is kept, and can be dropped again', async ({ page }) => {
+  await page.goto('/')
+  const heart = row(page, 'Tonight’s offers').getByRole('button', { name: 'Save Palm Grove House' })
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/saved')
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('article')).toContainText('Palm Grove House')
+  await expect(page.getByRole('article')).toContainText(/₹/)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.getByRole('button', { name: 'Save Palm Grove House' }).click()
+  await expect(page.getByText('Nothing saved yet.')).toBeVisible()
+})
+
+test('stays that were opened show up as recently viewed', async ({ page }) => {
+  await page.goto('/')
+  await expect(row(page, 'Recently viewed')).toHaveCount(0)
+  await page.goto('/stays/the-blue-house-wayanad')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Blue House')
+  await page.goto('/')
+  await expect(row(page, 'Recently viewed').getByRole('article')).toHaveText(/The Blue House/)
+})
+
+test('the header shrinks to one small search', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones always show the small search')
+  await page.goto('/')
+  const start = page.getByRole('button', { name: 'Start your search' })
+  await expect(page.getByLabel('Where to?')).toBeVisible()
+  await expect(start).toBeHidden()
+  await page.mouse.wheel(0, 900)
+  await expect(start).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Homestays' })).toBeHidden()
+  await start.click()
+  await expect(page.getByLabel('Where to?')).toBeFocused()
 })
 
 test('dragging a card changes its photo without opening it', async ({ page, isMobile }) => {
@@ -189,17 +279,6 @@ test('dragging a card changes its photo without opening it', async ({ page, isMo
   await page.mouse.up()
   await expect(card.getByRole('img').nth(1)).toBeInViewport({ ratio: 0.9 })
   await expect(page).toHaveURL(/where=wayanad$/)
-})
-
-test('the photo stack shows the next stay', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'wide screens only')
-  await page.goto('/')
-  const stack = page.getByRole('group', { name: 'Stays to look at first' })
-  const link = stack.locator('div:not([inert]) > a')
-  const name = await link.textContent()
-  await stack.getByRole('button', { name: 'Show the next stay' }).click()
-  await expect(link).toHaveCount(1)
-  await expect(link).not.toHaveText(name ?? '')
 })
 
 test('search stays within reach while scrolling', async ({ page }) => {

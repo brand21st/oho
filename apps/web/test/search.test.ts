@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { addMonths, stayText } from '../lib/dates'
+import { addMonths, nextWeekend, stayText } from '../lib/dates'
 import { EMPTY_SEARCH, filterCount, parseSearch, searchQuery } from '../lib/search'
-import { highlightsText, placeText, roomSleepsText } from '../lib/stay-text'
+import { placeText, roomSleepsText } from '../lib/stay-text'
 
 const TODAY = '2026-12-26'
 const parse = (params: Parameters<typeof parseSearch>[0]) => parseSearch(params, TODAY)
@@ -90,9 +90,9 @@ test('place and room text reads naturally', () => {
   ])
 })
 
-test('highlights name the most telling amenities first', () => {
-  expect(highlightsText({ amenities: ['wifi', 'parking', 'breakfast', 'pool', 'sea_view'] })).toBe(
-    'Sea view, Swimming pool, Breakfast',
-  )
-  expect(highlightsText({ amenities: [] })).toBe('')
+test('the weekend is the coming Friday to Sunday', () => {
+  expect(nextWeekend('2026-12-24')).toEqual({ checkIn: '2026-12-25', checkOut: '2026-12-27' })
+  expect(nextWeekend('2026-12-25').checkIn).toBe('2026-12-25') // a Friday
+  expect(nextWeekend('2026-12-26').checkIn).toBe('2027-01-01')
+  expect(nextWeekend('2026-12-27').checkIn).toBe('2027-01-01')
 })

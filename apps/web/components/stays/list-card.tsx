@@ -21,7 +21,7 @@ export function ListCard(props: { stay: StayCard; search: Search; eager: boolean
       <article className="grid overflow-hidden rounded-lg border border-mist bg-white sm:grid-cols-[17rem_1fr] xl:grid-cols-[27rem_1fr]">
         <div className="relative">
           <ViewTransition name={`stay-${stay.slug}`} share="stay-photo" default="none">
-            <CardPhotos wide photos={stay.photos} name={stay.name} href={href} eager={eager} />
+            <CardPhotos photos={stay.photos} name={stay.name} href={href} eager={eager} />
           </ViewTransition>
           {stay.trending && (
             <span className="photo-badge pointer-events-none absolute top-3 left-3 bg-white text-ink">

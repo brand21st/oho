@@ -3,11 +3,12 @@ import { BRAND } from '@easybook/contracts'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { fontVariables } from '@/lib/fonts'
-import { fill, text } from '@/lib/text'
+import { serverText } from '@/lib/server-text'
+import { fill } from '@/lib/text'
 
 export const metadata: Metadata = {
-  title: fill(text.meta.title, { brand: BRAND.name }),
-  description: text.meta.description,
+  title: fill(serverText.meta.title, { brand: BRAND.name }),
+  description: serverText.meta.description,
 }
 export const viewport: Viewport = { themeColor: '#12372a' }
 
