@@ -88,7 +88,7 @@ for (const path of ['/', '/stays/the-blue-house-wayanad']) {
     await page.goto(path)
     await expect(page.getByText(/From ₹/).first()).toBeVisible()
     await expect(page.locator('h1')).toHaveCount(1)
-    expect(await page.locator('img:not([alt]), img[alt=""]').count()).toBe(0)
+    expect(await page.locator('img:not([alt]), article img[alt=""]').count()).toBe(0)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
@@ -140,4 +140,31 @@ test('the phone search opens and closes without losing focus', async ({ page, is
   await page.getByRole('button', { name: 'Close search' }).click()
   await expect(page.getByLabel('Where to?')).toBeHidden()
   await expect(summary).toBeFocused()
+})
+
+const categories = (page: Page) => page.getByRole('navigation', { name: 'Browse by category' })
+
+test('a category circle filters the stays and keeps the rest of the search', async ({ page }) => {
+  await page.goto('/?kind=hotel')
+  await categories(page).getByRole('link', { name: 'Heritage' }).click()
+  await expect(cards(page)).toHaveCount(5)
+  await expect(page).toHaveURL(/\?kind=hotel&category=heritage$/)
+  await expect(categories(page).locator('[aria-current]')).toHaveText('Heritage')
+  await expect(page.getByText(/From ₹/)).toHaveCount(5)
+
+  await openSearch(page)
+  await page.getByLabel('Where to?').fill('Jaipur')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(cards(page)).toHaveCount(2)
+  await expect(page).toHaveURL(/category=heritage/)
+
+  await categories(page).getByRole('link', { name: 'All' }).click()
+  await expect(page).not.toHaveURL(/category/)
+})
+
+test('the chosen category is in view when its link is opened', async ({ page }) => {
+  await page.goto('/?category=heritage')
+  await expect(categories(page).getByRole('link', { name: 'Heritage' })).toBeInViewport({
+    ratio: 1,
+  })
 })

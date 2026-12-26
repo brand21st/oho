@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { cache } from 'react'
 import { BrandLink } from '@/components/brand-link'
 import { DemoStrip } from '@/components/demo-strip'
+import { CategoryRow } from '@/components/stays/category-row'
 import { KindFilter } from '@/components/stays/kind-filter'
 import { PriceProvider } from '@/components/stays/live-price'
 import { SearchBar } from '@/components/stays/search-bar'
@@ -56,8 +57,9 @@ export default async function HomePage({ searchParams }: Props) {
 
       <main className="mx-auto max-w-[90rem] px-4 pb-20 sm:px-8">
         <SearchBar key={query} search={search} />
+        <CategoryRow search={search} />
         <div
-          className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+          className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
           id="stays"
         >
           <h2 className="text-2xl font-semibold tracking-tight">

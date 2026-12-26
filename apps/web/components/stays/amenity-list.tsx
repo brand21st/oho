@@ -8,6 +8,7 @@ import {
   Flame,
   Flower2,
   LampDesk,
+  Landmark,
   Leaf,
   type LucideIcon,
   Mountain,
@@ -37,6 +38,7 @@ const ICONS: Record<AmenityKey, LucideIcon> = {
   ayurveda: Leaf,
   workspace: LampDesk,
   power_backup: BatteryCharging,
+  heritage: Landmark,
 }
 
 export function AmenityList({ amenities }: { amenities: AmenityKey[] }) {

@@ -95,6 +95,7 @@ export function SearchBar({ search }: { search: Search }) {
           </div>
           <input type="hidden" name="guests" value={guests} />
           {search.kind && <input type="hidden" name="kind" value={search.kind} />}
+          {search.category && <input type="hidden" name="category" value={search.category} />}
         </fieldset>
         <div className="p-2">
           <button

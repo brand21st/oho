@@ -32,6 +32,16 @@
     "resort": "Resorts",
     "homestay": "Homestays"
   },
+  "categories": {
+    "label": "Browse by category",
+    "all": "All",
+    "sea_view": "Sea view",
+    "mountain_view": "Hills",
+    "water_view": "Waterside",
+    "pool": "Pools",
+    "heritage": "Heritage",
+    "garden": "Gardens"
+  },
   "kindOne": { "hotel": "Hotel", "resort": "Resort", "homestay": "Homestay" },
   "results": {
     "heading": "Places to stay",
@@ -39,7 +49,7 @@
     "one": "{count} stay",
     "other": "{count} stays",
     "emptyTitle": "No stays match this search",
-    "emptyBody": "Try another place, fewer guests or a different type of stay.",
+    "emptyBody": "Try another place, fewer guests, or another category or type of stay.",
     "clear": "Clear search",
     "errorTitle": "Stays could not be loaded",
     "errorBody": "The connection to our server failed. Your search is still in the address bar.",
@@ -94,6 +104,7 @@
     "bonfire": "Bonfire",
     "ayurveda": "Ayurveda",
     "workspace": "Desk to work at",
-    "power_backup": "Power backup"
+    "power_backup": "Power backup",
+    "heritage": "Heritage building"
   }
 }

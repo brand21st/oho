@@ -82,7 +82,8 @@ Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter a
 
 - `/` is now the guest listing page. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
 - Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
-- `0003_stays.sql` is taken, so Part 3's migration becomes `0004`. It extends the `property_photos` table that already exists.
+- `0003_stays.sql` and `0004_stay_categories.sql` are taken, so Part 3's migration becomes `0005`. It extends the `property_photos` table that already exists.
+- Stays can be browsed by category. A category is an amenity from `STAY_CATEGORIES`, so owners need no extra setting.
 - `pnpm dev` starts everything locally and `pnpm seed` adds 24 demo stays.
 
 ## Client tasks to start now
