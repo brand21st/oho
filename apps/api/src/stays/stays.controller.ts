@@ -1,4 +1,4 @@
-import { MAX_SEARCH_GUESTS, PROPERTY_KINDS } from '@easybook/contracts'
+import { MAX_SEARCH_GUESTS, PROPERTY_KINDS, STAY_CATEGORIES } from '@easybook/contracts'
 import { Controller, Get, Header, Inject, Param, Query } from '@nestjs/common'
 import { z } from 'zod'
 import { ZodPipe } from '../common/zod.pipe.js'
@@ -18,6 +18,7 @@ const searchSchema = z.strictObject({
     .pipe(z.number().min(1).max(MAX_SEARCH_GUESTS))
     .optional(),
   kind: z.enum(PROPERTY_KINDS).optional(),
+  category: z.enum(STAY_CATEGORIES).optional(),
 })
 const search = new ZodPipe<StaySearch>(searchSchema)
 

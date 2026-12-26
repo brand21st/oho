@@ -18,8 +18,20 @@ export const AMENITIES = [
   'ayurveda',
   'workspace',
   'power_backup',
+  'heritage',
 ] as const
 export type AmenityKey = (typeof AMENITIES)[number]
+
+/** Amenities people browse by, in the order they are shown. */
+export const STAY_CATEGORIES = [
+  'sea_view',
+  'mountain_view',
+  'water_view',
+  'pool',
+  'heritage',
+  'garden',
+] as const satisfies readonly AmenityKey[]
+export type StayCategory = (typeof STAY_CATEGORIES)[number]
 
 export const MAX_SEARCH_GUESTS = 30
 

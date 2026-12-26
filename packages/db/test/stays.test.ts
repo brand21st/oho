@@ -86,6 +86,18 @@ test('seeding again keeps the same rows', async () => {
   expect(await snapshot()).toEqual(before)
 })
 
+test('a category finds the stays that list it', async () => {
+  const slugs = async (category: string, kind: string | null = null) => {
+    const rows = await db.app.execute<Stay>(
+      sql`select * from public_stays(null, 1, ${kind}, ${category})`,
+    )
+    return rows.map((row) => row.slug).sort()
+  }
+  expect(await slugs('sea_view')).toEqual(['laterite-point', 'painted-huts'])
+  expect(await slugs('heritage')).toHaveLength(5)
+  expect(await slugs('pool', 'homestay')).toEqual([])
+})
+
 test('refuses to seed anything that is not a local development database', () => {
   const local = 'postgres://postgres:x@127.0.0.1:54329/easybook'
   expect(() => assertSafeToSeed(local, {})).not.toThrow()

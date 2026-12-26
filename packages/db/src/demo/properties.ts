@@ -155,7 +155,15 @@ export const DEMO_OWNERS: DemoOwner[] = [
         },
         description:
           'A merchant’s house turned into a small hotel, with a lawn where the warehouse yard used to be. The fishing nets are nine minutes away on foot.',
-        amenities: ['breakfast', 'air_conditioning', 'wifi', 'garden', 'restaurant', 'workspace'],
+        amenities: [
+          'heritage',
+          'breakfast',
+          'air_conditioning',
+          'wifi',
+          'garden',
+          'restaurant',
+          'workspace',
+        ],
         rooms: [
           room('Veranda Room', 'Upstairs, opening onto the shared veranda.', 6, 4400, 5000),
           room(
@@ -332,7 +340,7 @@ export const DEMO_OWNERS: DemoOwner[] = [
         },
         description:
           'Ochre walls, tall shutters and a bakery two doors down. The promenade is a five-minute walk and closes to traffic every evening.',
-        amenities: ['breakfast', 'wifi', 'air_conditioning', 'restaurant', 'workspace'],
+        amenities: ['heritage', 'breakfast', 'wifi', 'air_conditioning', 'restaurant', 'workspace'],
         rooms: [
           room('Balcony Room', 'Queen bed and a narrow balcony over the street.', 6, 4100, 4900),
           room('Courtyard Room', 'Quieter, facing the inner court.', 5, 3500, 4100),
@@ -431,7 +439,7 @@ export const DEMO_OWNERS: DemoOwner[] = [
         cover: { file: 'udaipur-blue-balcony', alt: 'Ornate pale-blue balcony with painted walls' },
         description:
           'Nine rooms around a painted blue balcony in the old city. Autos stop at the gate; the last stretch is for walking.',
-        amenities: ['breakfast', 'air_conditioning', 'wifi', 'restaurant', 'hot_water'],
+        amenities: ['heritage', 'breakfast', 'air_conditioning', 'wifi', 'restaurant', 'hot_water'],
         rooms: [
           room('Jharokha Room', 'Window seat over the lane.', 5, 3900, 4600),
           room('Rooftop Room', 'Next to the terrace restaurant.', 4, 4700, 5500),
@@ -454,7 +462,7 @@ export const DEMO_OWNERS: DemoOwner[] = [
         },
         description:
           'Every wall of the inner court is painted, and the family who own it can tell you who painted what. Rooms open onto the upper gallery.',
-        amenities: ['breakfast', 'air_conditioning', 'wifi', 'parking', 'restaurant'],
+        amenities: ['heritage', 'breakfast', 'air_conditioning', 'wifi', 'parking', 'restaurant'],
         rooms: [
           room('Gallery Room', 'King bed, opening onto the painted court.', 8, 5400, 6300),
           room('Mural Suite', 'The original painted ceiling, restored.', 2, 9400, 10900, 3, 2),
@@ -470,7 +478,14 @@ export const DEMO_OWNERS: DemoOwner[] = [
         },
         description:
           'Carved windows outside, plain and calm inside. The rooftop opens at 6:30 for tea before the bazaar wakes up.',
-        amenities: ['wifi', 'air_conditioning', 'breakfast', 'workspace', 'power_backup'],
+        amenities: [
+          'heritage',
+          'wifi',
+          'air_conditioning',
+          'breakfast',
+          'workspace',
+          'power_backup',
+        ],
         rooms: [
           room('Carved Window Room', 'Queen bed behind the stone screen.', 10, 3300, 3900),
           room('Inner Twin', 'Two single beds, away from the street.', 6, 2600, 3000, 2),

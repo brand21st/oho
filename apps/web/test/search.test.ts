@@ -3,15 +3,20 @@ import { parseSearch, searchQuery } from '../lib/search'
 import { placeText, roomSleepsText } from '../lib/stay-text'
 
 test('reads a full address and writes the same one', () => {
-  const search = parseSearch({ where: ' Fort Kochi ', guests: '4', kind: 'hotel' })
-  expect(search).toEqual({ where: 'Fort Kochi', guests: 4, kind: 'hotel' })
-  expect(searchQuery(search)).toBe('?where=Fort+Kochi&guests=4&kind=hotel')
+  const search = parseSearch({
+    where: ' Fort Kochi ',
+    guests: '4',
+    kind: 'hotel',
+    category: 'garden',
+  })
+  expect(search).toEqual({ where: 'Fort Kochi', guests: 4, kind: 'hotel', category: 'garden' })
+  expect(searchQuery(search)).toBe('?where=Fort+Kochi&guests=4&kind=hotel&category=garden')
 })
 
 test('ignores anything unusable', () => {
-  const empty = { where: '', guests: null, kind: null }
+  const empty = { where: '', guests: null, kind: null, category: null }
   for (const guests of ['0', '31', 'abc', '1.5', '-2']) {
-    expect(parseSearch({ guests, kind: 'castle' })).toEqual(empty)
+    expect(parseSearch({ guests, kind: 'castle', category: 'wifi' })).toEqual(empty)
   }
   expect(parseSearch({ where: ['Goa', 'Coorg'] }).where).toBe('Goa')
   expect(parseSearch({ where: 'x'.repeat(200) }).where).toHaveLength(60)

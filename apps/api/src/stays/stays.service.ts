@@ -5,6 +5,7 @@ import {
   type PropertyKind,
   type RoomPrice,
   type StayCard,
+  type StayCategory,
   type StayDetail,
   type StayPhoto,
   type StayPrice,
@@ -21,6 +22,7 @@ export interface StaySearch {
   where?: string
   guests?: number
   kind?: PropertyKind
+  category?: StayCategory
 }
 
 interface CardRow extends Record<string, unknown> {
@@ -106,12 +108,12 @@ export class StaysService {
     }))
   }
 
-  private async search({ where, guests, kind }: StaySearch): Promise<SearchRow[]> {
+  private async search({ where, guests, kind, category }: StaySearch): Promise<SearchRow[]> {
     const place = where?.toLowerCase() || null
-    const key = JSON.stringify([place, guests ?? 1, kind ?? null])
+    const key = JSON.stringify([place, guests ?? 1, kind ?? null, category ?? null])
     const rows = await this.cache.getOrLoad(key, async () => [
       ...(await this.db.execute<SearchRow>(
-        sql`select * from public_stays(${place}, ${guests ?? 1}, ${kind ?? null})`,
+        sql`select * from public_stays(${place}, ${guests ?? 1}, ${kind ?? null}, ${category ?? null})`,
       )),
     ])
     // Saved results can be minutes old, and a suspended place must disappear at once.

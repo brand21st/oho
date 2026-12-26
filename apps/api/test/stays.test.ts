@@ -34,6 +34,8 @@ test('lists stays and filters by place, guests and kind', async () => {
   expect(await list('?where=_')).toHaveLength(0)
   expect((await list('?kind=homestay')).every((s) => s.kind === 'homestay')).toBe(true)
   expect(await list('?where=wayanad&kind=resort')).toHaveLength(1)
+  expect(await list('?category=pool')).toHaveLength(7)
+  expect((await app.get('/api/public/stays/prices?category=pool')).body).toHaveLength(7)
 })
 
 test('guests hides places whose largest listing is too small', async () => {
@@ -49,6 +51,7 @@ test.each([
   'guests=1.5',
   'guests=31',
   'kind=castle',
+  'category=wifi',
   'where=a&where=b',
   'where=%00',
 ])('refuses %s', async (query) => {

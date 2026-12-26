@@ -82,3 +82,22 @@
     scroll-behavior: smooth;
   }
 }
+
+/* The round category photos: a free-scrolling row whose ring turns while a choice loads. */
+@utility story-row {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+@utility story-loading {
+  stroke-dasharray: 14 8;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: turn 2.4s linear infinite;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
