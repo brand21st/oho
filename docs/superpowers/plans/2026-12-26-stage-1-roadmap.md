@@ -82,8 +82,10 @@ Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter a
 
 - `/` is now the guest listing page. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
 - Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
-- `0003_stays.sql` and `0004_stay_categories.sql` are taken, so Part 3's migration becomes `0005`. It extends the `property_photos` table that already exists.
+- Migrations up to `0005_offers_trending.sql` are taken, so Part 3's becomes `0006`. It extends the `property_photos` table that already exists.
 - Stays can be browsed by category. A category is an amenity from `STAY_CATEGORIES`, so owners need no extra setting.
+- "Tonight's offer" is a date price at least 5% below that weekday's usual price, while a room is free. Owners set it with the date prices of Part 1; there is no separate discount to build.
+- "Trending" is the four most viewed stays of the last 7 days, counted once per visitor and day, with at least 20 views.
 - `pnpm dev` starts everything locally and `pnpm seed` adds 24 demo stays.
 
 ## Client tasks to start now

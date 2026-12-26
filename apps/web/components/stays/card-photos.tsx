@@ -4,12 +4,16 @@ import type { StayPhoto } from '@easybook/contracts'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fill, text } from '@/lib/text'
+import { useDragScroll } from '@/lib/use-drag-scroll'
 
 const SIZES = '(min-width: 1280px) 320px, (min-width: 1024px) 31vw, (min-width: 640px) 47vw, 94vw'
 
-/** Swipe or use the arrows. Only the first photo loads until the visitor shows interest. */
+/**
+ * Swipe, drag or use the arrows. The second photo loads once the card is on screen, so the first
+ * swipe is never empty; the others wait until the visitor shows interest.
+ */
 export function CardPhotos(props: {
   photos: StayPhoto[]
   name: string
@@ -17,30 +21,46 @@ export function CardPhotos(props: {
   eager: boolean
 }) {
   const { photos, name, href, eager } = props
-  const row = useRef<HTMLDivElement>(null)
+  const drag = useDragScroll<HTMLDivElement>({ paged: true })
+  const { ref } = drag
   const [index, setIndex] = useState(0)
-  const [awake, setAwake] = useState(false)
+  const [ready, setReady] = useState(1)
 
-  const show = (next: number) => row.current?.scrollTo({ left: next * row.current.clientWidth })
+  const loadAll = () => setReady(photos.length)
+  const show = (next: number) => ref.current?.scrollTo({ left: next * ref.current.clientWidth })
+
+  useEffect(() => {
+    if (!ref.current) return
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        setReady((count) => Math.max(count, 2))
+        seen.disconnect()
+      },
+      { threshold: 0.6 },
+    )
+    seen.observe(ref.current)
+    return () => seen.disconnect()
+  }, [ref])
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only decides when to load more photos
     <div
       className="group relative"
-      onPointerEnter={() => setAwake(true)}
-      onTouchStart={() => setAwake(true)}
-      onFocus={() => setAwake(true)}
+      onPointerEnter={loadAll}
+      onTouchStart={loadAll}
+      onFocus={loadAll}
     >
       <div
-        ref={row}
-        className="scroll-row aspect-[4/3] rounded-md bg-mist"
+        {...drag}
+        className="scroll-row aspect-[4/3] rounded-md bg-mist select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget
           setIndex(Math.round(scrollLeft / clientWidth))
         }}
       >
         {photos.map((photo, n) =>
-          n > 0 && !awake ? (
+          n >= ready ? (
             <div key={photo.path} className="size-full shrink-0 snap-center" />
           ) : (
             // The heading below is the link people tab to; this repeats it for pointers.
@@ -49,7 +69,7 @@ export function CardPhotos(props: {
               href={href}
               tabIndex={-1}
               prefetch={false}
-              className="relative size-full shrink-0 snap-center"
+              className="relative size-full shrink-0 snap-center snap-always overflow-hidden"
             >
               <Image
                 src={photo.path}
@@ -57,7 +77,7 @@ export function CardPhotos(props: {
                 fill
                 sizes={SIZES}
                 preload={n === 0 && eager}
-                className="object-cover"
+                className="photo-settle object-cover"
               />
             </Link>
           ),
@@ -77,6 +97,17 @@ export function CardPhotos(props: {
             disabled={index === photos.length - 1}
             onClick={() => show(index + 1)}
           />
+          <div
+            className="pointer-events-none absolute top-3 right-3 flex gap-1 rounded-full bg-ink-deep/60 p-1.5"
+            aria-hidden="true"
+          >
+            {photos.map((photo, n) => (
+              <span
+                key={photo.path}
+                className={`h-1.5 rounded-full bg-white motion-safe:transition-[width,opacity] motion-safe:duration-300 ${n === index ? 'w-4' : 'w-1.5 opacity-60'}`}
+              />
+            ))}
+          </div>
         </>
       )}
     </div>

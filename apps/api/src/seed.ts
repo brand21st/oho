@@ -1,5 +1,6 @@
 import { setTimeout } from 'node:timers/promises'
 import { assertSafeToSeed, createDb, LOCAL_DB, seedDemo } from '@easybook/db'
+import { indiaToday } from '@easybook/domain'
 import { Queue, QueueEvents } from 'bullmq'
 import { readConfig } from './common/config.js'
 import { queueConnection } from './common/redis.js'
@@ -11,7 +12,7 @@ assertSafeToSeed(ownerUrl, process.env)
 
 const db = createDb(ownerUrl, { max: 1 })
 try {
-  console.log(`Added ${await seedDemo(db)} demo stays.`)
+  console.log(`Added ${await seedDemo(db, indiaToday(new Date()))} demo stays.`)
 } catch (error) {
   const reason = (error as { cause?: { code?: string } }).cause?.code
   if (reason !== 'ECONNREFUSED') throw error

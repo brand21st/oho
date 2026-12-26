@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { parseSearch, searchQuery } from '../lib/search'
-import { placeText, roomSleepsText } from '../lib/stay-text'
+import { highlightsText, placeText, roomSleepsText } from '../lib/stay-text'
 
 test('reads a full address and writes the same one', () => {
   const search = parseSearch({
@@ -25,9 +25,7 @@ test('ignores anything unusable', () => {
 })
 
 test('place and room text reads naturally', () => {
-  const stay = { kind: 'resort', city: 'Coorg', state: 'Karnataka' } as Parameters<
-    typeof placeText
-  >[0]
+  const stay = { kind: 'resort', city: 'Coorg', state: 'Karnataka' } as const
   expect(placeText(stay)).toBe('Resort in Coorg, Karnataka')
   expect(placeText({ ...stay, city: 'Goa', state: 'Goa' })).toBe('Resort in Goa')
   const sleeps = (maxChildren: number) =>
@@ -37,4 +35,11 @@ test('place and room text reads naturally', () => {
     'Up to 3 adults and 1 child',
     'Up to 3 adults and 2 children',
   ])
+})
+
+test('highlights name the most telling amenities first', () => {
+  expect(highlightsText({ amenities: ['wifi', 'parking', 'breakfast', 'pool', 'sea_view'] })).toBe(
+    'Sea view, Swimming pool, Breakfast',
+  )
+  expect(highlightsText({ amenities: [] })).toBe('')
 })

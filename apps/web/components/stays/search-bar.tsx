@@ -38,7 +38,10 @@ export function SearchBar({ search }: { search: Search }) {
   }
 
   return (
-    <search className="relative -mt-9 block" aria-label={text.search.label}>
+    <search
+      className="search-dock sticky top-2 z-20 mx-auto -mt-9 block max-w-[90rem] px-4 sm:px-8"
+      aria-label={text.search.label}
+    >
       <button
         ref={summary}
         type="button"

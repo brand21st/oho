@@ -9,7 +9,9 @@
   "skip": "Skip to stays",
   "home": {
     "heading": "Stay somewhere with a name, not a number.",
-    "intro": "Independent hotels, resorts and homestays across India, run by the people who own them."
+    "intro": "Independent hotels, resorts and homestays across India, run by the people who own them.",
+    "stack": "Stays to look at first",
+    "stackNext": "Show the next stay"
   },
   "search": {
     "label": "Search stays",
@@ -24,6 +26,33 @@
     "summary": "{where}, {guests}",
     "close": "Close search"
   },
+  "offers": {
+    "title": "Tonight’s offers",
+    "note": "Rooms that cost less tonight than they usually do on this day of the week."
+  },
+  "trending": {
+    "title": "Trending this week",
+    "note": "The stays people looked at most in the last 7 days."
+  },
+  "rows": { "back": "Back in {title}", "forward": "More in {title}" },
+  "why": {
+    "title": "Why book on EasyBook",
+    "points": [
+      {
+        "title": "No commission",
+        "body": "Owners pay EasyBook nothing per booking, so nothing is added to your price to cover it."
+      },
+      {
+        "title": "Every place is checked",
+        "body": "We look at each property before its page goes live."
+      },
+      {
+        "title": "You deal with the owner",
+        "body": "The people who run the place set the price, answer you and open the door."
+      }
+    ]
+  },
+  "places": { "title": "Where do you want to wake up?" },
   "guestCount": { "one": "{count} guest", "other": "{count} guests" },
   "kinds": {
     "label": "Type of stay",
@@ -59,11 +88,17 @@
     "place": "{kind} in {city}, {state}",
     "placeOnly": "{kind} in {city}",
     "sleeps": "Sleeps up to {count}",
+    "trending": "Trending",
     "previous": "Previous photo of {name}",
     "next": "Next photo of {name}"
   },
   "price": {
     "from": "From {price} + taxes",
+    "tonight": "Tonight",
+    "usually": "instead of",
+    "taxes": "+ taxes",
+    "offer": "Tonight’s offer",
+    "percentOff": "{percent}% off tonight",
     "loading": "Loading price",
     "failed": "Price not available"
   },

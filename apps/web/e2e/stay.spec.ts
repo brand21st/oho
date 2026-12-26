@@ -2,14 +2,19 @@ import { expect, test } from '@playwright/test'
 
 test('a card opens its page, and Back returns to the same search and place', async ({ page }) => {
   await page.goto('/?kind=homestay')
-  const link = page.getByRole('article').last().getByRole('heading').getByRole('link')
+  const link = page
+    .locator('#stays')
+    .getByRole('article')
+    .last()
+    .getByRole('heading')
+    .getByRole('link')
   await link.scrollIntoViewIfNeeded()
   const name = await link.textContent()
   const scroll = await page.evaluate(() => scrollY)
   await link.click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '')
   await page.goBack()
-  await expect(page.getByRole('article')).toHaveCount(8)
+  await expect(page.locator('#stays').getByRole('article')).toHaveCount(8)
   await expect
     .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - scroll))
     .toBeLessThan(80)
@@ -46,7 +51,7 @@ test('an unknown stay is a 404 page', async ({ page }) => {
   expect(response?.status()).toBe(404)
   await expect(page.getByText('This page is not here')).toBeVisible()
   await page.getByRole('link', { name: 'See all stays' }).click()
-  await expect(page.getByRole('article')).toHaveCount(24)
+  await expect(page.locator('#stays').getByRole('article')).toHaveCount(24)
 })
 
 test('Try again opens the stay once the API is back', async ({ page }) => {

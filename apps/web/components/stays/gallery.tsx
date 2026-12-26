@@ -3,11 +3,12 @@
 import type { StayPhoto } from '@easybook/contracts'
 import { X } from 'lucide-react'
 import Image from 'next/image'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, ViewTransition } from 'react'
 import { fill, text } from '@/lib/text'
 
 /** One large photo with two beside it, and a full-screen view of all of them. */
-export function Gallery({ photos, name }: { photos: StayPhoto[]; name: string }) {
+export function Gallery(props: { photos: StayPhoto[]; name: string; slug: string }) {
+  const { photos, name, slug } = props
   const viewer = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [opened, setOpened] = useState(false)
@@ -17,16 +18,19 @@ export function Gallery({ photos, name }: { photos: StayPhoto[]; name: string })
   return (
     <div className="relative mt-6">
       <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
-        <div className="relative aspect-[3/2] overflow-hidden rounded-md bg-mist">
-          <Image
-            src={main.path}
-            alt={main.alt}
-            fill
-            preload
-            sizes="(min-width: 1216px) 768px, (min-width: 640px) 64vw, 94vw"
-            className="object-cover"
-          />
-        </div>
+        {/* The photo of the card that was clicked grows into this one. */}
+        <ViewTransition name={`stay-${slug}`} share="stay-photo" default="none">
+          <div className="relative aspect-[3/2] overflow-hidden rounded-md bg-mist">
+            <Image
+              src={main.path}
+              alt={main.alt}
+              fill
+              preload
+              sizes="(min-width: 1216px) 768px, (min-width: 640px) 64vw, 94vw"
+              className="object-cover"
+            />
+          </div>
+        </ViewTransition>
         <div className="grid gap-2 max-sm:hidden">
           {rest.slice(0, 2).map((photo) => (
             <div key={photo.path} className="relative overflow-hidden rounded-md bg-mist">

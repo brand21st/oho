@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { BrandLink } from '@/components/brand-link'
 import { DemoStrip } from '@/components/demo-strip'
 import { AmenityList } from '@/components/stays/amenity-list'
+import { CountView } from '@/components/stays/count-view'
 import { Gallery } from '@/components/stays/gallery'
 import { LivePrice, PriceProvider } from '@/components/stays/live-price'
 import { getStay } from '@/lib/api'
@@ -44,7 +45,8 @@ export default async function StayPage({ params }: Props) {
           {stay.name}
         </h1>
         <p className="mt-3 text-lg text-leaf">{placeText(stay)}</p>
-        <Gallery photos={stay.photos} name={stay.name} />
+        <Gallery photos={stay.photos} name={stay.name} slug={stay.slug} />
+        <CountView slug={stay.slug} />
 
         <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_20rem]">
           <div>
@@ -70,7 +72,7 @@ export default async function StayPage({ params }: Props) {
                       <p>{room.description}</p>
                       <p className="text-leaf">{roomSleepsText(room)}</p>
                     </div>
-                    <LivePrice id={room.listingId} />
+                    <LivePrice id={room.listingId} sayTonight />
                   </li>
                 ))}
               </ul>
