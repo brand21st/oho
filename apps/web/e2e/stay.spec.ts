@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('a card opens its page, and Back returns to the same search and place', async ({ page }) => {
-  await page.goto('/?kind=homestay')
+  await page.goto('/stays?kind=homestay')
   const link = page
     .locator('#stays')
     .getByRole('article')
@@ -51,7 +51,7 @@ test('an unknown stay is a 404 page', async ({ page }) => {
   expect(response?.status()).toBe(404)
   await expect(page.getByText('This page is not here')).toBeVisible()
   await page.getByRole('link', { name: 'See all stays' }).click()
-  await expect(page.locator('#stays').getByRole('article')).toHaveCount(24)
+  await expect(page.locator('#stays').getByRole('article')).toHaveCount(20)
 })
 
 test('Try again opens the stay once the API is back', async ({ page }) => {

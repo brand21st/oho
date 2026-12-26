@@ -12,7 +12,7 @@ export default function NotFound() {
       <main className="px-4 py-20 sm:px-8">
         <h1 className="text-4xl font-bold tracking-tight">{text.notFound.title}</h1>
         <p className="mt-3 text-lg text-leaf">{text.notFound.body}</p>
-        <Link href="/" className={actionClass}>
+        <Link href="/stays" className={actionClass}>
           {text.notFound.action}
         </Link>
       </main>

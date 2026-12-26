@@ -38,6 +38,8 @@ export function PriceProvider(props: {
   return <PricesContext value={prices}>{children}</PricesContext>
 }
 
+export const usePrices = () => useContext(PricesContext)
+
 function usePrice(id: string): Price | 'loading' | undefined {
   const prices = useContext(PricesContext)
   if (typeof prices === 'string') return prices === 'loading' ? prices : undefined
@@ -77,6 +79,51 @@ export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?:
   )
 }
 
+/**
+ * The price in the results: large, with the usual price and the saving beside it. The note is there
+ * from the start, so nothing moves when the price arrives.
+ */
+export function ListPrice({ id, hasOffer }: { id: string; hasOffer: boolean }) {
+  const price = usePrice(id)
+  if (!price) return <p className="text-leaf">{text.price.failed}</p>
+  const loaded = price === 'loading' ? null : price
+  const tonight = loaded ? loaded.tonight : null
+  return (
+    <div className="min-w-0 basis-56 grow">
+      <p className="flex h-9 items-baseline gap-x-2.5 whitespace-nowrap tabular-nums">
+        {loaded ? (
+          <span className="font-display text-[1.75rem] leading-9 font-bold tracking-tight">
+            {tonight
+              ? formatPaise(tonight.paise)
+              : fill(text.price.fromShort, { price: formatPaise(loaded.fromPaise) })}
+          </span>
+        ) : (
+          <span
+            role="img"
+            aria-label={text.price.loading}
+            className="h-6 w-32 self-center rounded-sm bg-mist motion-safe:animate-pulse"
+          />
+        )}
+        {tonight && (
+          <>
+            <span className="sr-only">{text.price.usually}</span>
+            <s className="price-struck text-leaf">{formatPaise(tonight.usualPaise)}</s>
+            <span className="self-center rounded-sm bg-marigold px-2 py-0.5 text-sm font-semibold text-ink-deep">
+              {fill(text.price.off, { percent: percentOff(tonight) })}
+            </span>
+          </>
+        )}
+      </p>
+      <p className="text-sm text-leaf">
+        {(loaded ? tonight : hasOffer) ? text.price.noteTonight : text.price.noteFrom}
+      </p>
+    </div>
+  )
+}
+
+const percentOff = ({ paise, usualPaise }: TonightOffer) =>
+  Math.floor(((usualPaise - paise) * 100) / usualPaise)
+
 /** Names the offer at once, then adds how much it saves when the prices arrive. */
 export function OfferBadge({ id }: { id: string }) {
   const price = usePrice(id)
@@ -85,7 +132,7 @@ export function OfferBadge({ id }: { id: string }) {
     <span className="photo-badge bg-ink text-paper">
       {tonight
         ? fill(text.price.percentOff, {
-            percent: Math.floor(((tonight.usualPaise - tonight.paise) * 100) / tonight.usualPaise),
+            percent: percentOff(tonight),
           })
         : text.price.offer}
     </span>

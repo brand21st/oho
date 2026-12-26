@@ -1,5 +1,6 @@
 import type { StayCard } from '@easybook/contracts'
 import Link from 'next/link'
+import { staysPath } from '@/lib/search'
 import { text } from '@/lib/text'
 
 export function WhyBook() {
@@ -35,7 +36,7 @@ export function PlaceList({ stays }: { stays: StayCard[] }) {
       <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-1 font-display text-[clamp(1.75rem,4vw,3.25rem)] leading-tight font-semibold tracking-tight">
         {places.map(({ city, count }) => (
           <li key={city}>
-            <Link href={`/?where=${encodeURIComponent(city)}`} className="place-link">
+            <Link href={staysPath({ city: [city] })} className="place-link">
               {city}
               <span className="ml-1 align-super font-sans text-base font-medium tracking-normal text-leaf">
                 {count}

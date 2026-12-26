@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { text } from '@/lib/text'
 
-const ICONS: Record<AmenityKey, LucideIcon> = {
+export const AMENITY_ICONS: Record<AmenityKey, LucideIcon> = {
   wifi: Wifi,
   breakfast: Coffee,
   pool: WavesLadder,
@@ -45,7 +45,7 @@ export function AmenityList({ amenities }: { amenities: AmenityKey[] }) {
   return (
     <ul className="mt-4 grid gap-3">
       {amenities.map((amenity) => {
-        const Icon = ICONS[amenity]
+        const Icon = AMENITY_ICONS[amenity]
         return (
           <li key={amenity} className="flex items-center gap-3">
             <Icon className="size-5 shrink-0 text-leaf" aria-hidden="true" />

@@ -8,20 +8,22 @@ async function openSearch(page: Page) {
   if (await summary.isVisible()) await summary.click()
 }
 
-test('shows 24 stays; filters change the address and Back restores them', async ({ page }) => {
+test('the home page leads to the results', async ({ page }) => {
   await page.goto('/')
-  await expect(cards(page)).toHaveCount(24)
-  await page.getByRole('link', { name: 'Homestays' }).click()
-  await expect(cards(page)).toHaveCount(8)
-  await expect(page).toHaveURL(/\?kind=homestay$/)
-  await expect(page.getByRole('link', { name: 'Homestays' })).toHaveAttribute(
-    'aria-current',
-    'true',
-  )
-  await page.goBack()
+  await expect(cards(page)).toHaveCount(12)
+  await page.getByRole('link', { name: 'See all 24 stays' }).click()
+  await expect(page).toHaveURL(/\/stays$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('24 stays in India')
+  await expect(cards(page)).toHaveCount(20)
+  await page.getByRole('button', { name: 'Show more stays' }).click()
   await expect(cards(page)).toHaveCount(24)
 })
 
+test('older links with a search still work', async ({ page }) => {
+  await page.goto('/?where=jaipur&category=heritage')
+  await expect(page).toHaveURL(/\/stays\?where=jaipur&amenity=heritage$/)
+  await expect(cards(page)).toHaveCount(2)
+})
 test('searches by place and guests', async ({ page }) => {
   await page.goto('/')
   await openSearch(page)
@@ -33,20 +35,18 @@ test('searches by place and guests', async ({ page }) => {
 })
 
 test('a search without results can be cleared', async ({ page }) => {
-  await page.goto('/?where=atlantis')
+  await page.goto('/stays?where=atlantis')
   await expect(page.getByText('No stays match this search')).toBeVisible()
-  await page.getByRole('link', { name: 'Clear search' }).click()
-  await expect(cards(page)).toHaveCount(24)
+  await page.getByRole('link', { name: 'Clear search and filters' }).click()
+  await expect(cards(page)).toHaveCount(20)
 })
-
 test('a broken address still shows stays', async ({ page }) => {
-  await page.goto('/?guests=abc&kind=castle&where=')
-  await expect(cards(page)).toHaveCount(24)
+  await page.goto('/stays?guests=abc&kind=castle&where=&min=9&max=1&page=x')
+  await expect(cards(page)).toHaveCount(20)
 })
-
 test('prices load after the page without moving it', async ({ page, request }) => {
-  const html = await (await request.get('/')).text()
-  expect(html).toContain('The Blue House')
+  const html = await (await request.get('/stays')).text()
+  expect(html).toContain('Palm Grove House')
   expect(html).not.toContain('₹')
 
   let release = () => {}
@@ -57,23 +57,23 @@ test('prices load after the page without moving it', async ({ page, request }) =
     await held
     await route.continue()
   })
-  await page.goto('/?where=wayanad')
+  await page.goto('/stays?where=wayanad')
   const blue = cards(page).filter({ hasText: 'The Blue House' })
   const before = await blue.boundingBox()
   release()
-  await expect(blue.getByText('From ₹1,500 + taxes')).toBeVisible()
+  await expect(blue.getByText('From ₹1,500')).toBeVisible()
   expect(await blue.boundingBox()).toEqual(before)
 })
 
 test('failed prices say so', async ({ page }) => {
   await page.route('**/api/public/stays/prices*', (route) => route.abort())
-  await page.goto('/?where=wayanad')
-  await expect(page.getByText('Price not available')).toHaveCount(2)
+  await page.goto('/stays?where=wayanad')
+  await expect(cards(page).getByText('Price not available')).toHaveCount(2)
 })
 
 test('photos on a card can be changed', async ({ page, isMobile }) => {
   test.skip(isMobile, 'phones swipe')
-  await page.goto('/?where=wayanad')
+  await page.goto('/stays?where=wayanad')
   const card = cards(page).filter({ hasText: 'The Blue House' })
   const next = card.getByRole('button', { name: 'Next photo of The Blue House' })
   await card.scrollIntoViewIfNeeded()
@@ -83,7 +83,7 @@ test('photos on a card can be changed', async ({ page, isMobile }) => {
   await expect(card.getByRole('img').nth(1)).toBeInViewport({ ratio: 0.9 })
 })
 
-for (const path of ['/', '/stays/the-blue-house-wayanad']) {
+for (const path of ['/', '/stays', '/stays/the-blue-house-wayanad']) {
   test(`${path} meets the page basics`, async ({ page }) => {
     await page.goto(path)
     await expect(
@@ -123,7 +123,7 @@ test('keyboard focus is visible', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to stays' })).toBeFocused()
-  for (const name of ['Homestays', 'The Blue House']) {
+  for (const name of ['Homestays', 'See all 24 stays']) {
     const link = page.getByRole('link', { name, exact: true })
     await link.focus()
     await page.keyboard.press('Shift+Tab')
@@ -134,7 +134,7 @@ test('keyboard focus is visible', async ({ page }) => {
 })
 
 test('says so when the API is down, and offers a retry', async ({ page }) => {
-  await page.goto('http://127.0.0.1:3101/?where=goa')
+  await page.goto('http://127.0.0.1:3101/stays?where=goa')
   await expect(page.getByText('Stays could not be loaded')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
@@ -151,34 +151,18 @@ test('the phone search opens and closes without losing focus', async ({ page, is
   await expect(summary).toBeFocused()
 })
 
-const categories = (page: Page) => page.getByRole('navigation', { name: 'Browse by category' })
-
-test('a category circle filters the stays and keeps the rest of the search', async ({ page }) => {
-  await page.goto('/?kind=hotel')
-  await categories(page).getByRole('link', { name: 'Heritage' }).click()
-  await expect(cards(page)).toHaveCount(5)
-  await expect(page).toHaveURL(/\?kind=hotel&category=heritage$/)
-  await expect(categories(page).locator('[aria-current]')).toHaveText('Heritage')
-  await expect(cards(page).getByText(/From ₹/)).toHaveCount(5)
-
-  await openSearch(page)
-  await page.getByLabel('Where to?').fill('Jaipur')
-  await page.getByRole('button', { name: 'Search', exact: true }).click()
-  await expect(cards(page)).toHaveCount(2)
-  await expect(page).toHaveURL(/category=heritage/)
-
-  await categories(page).getByRole('link', { name: 'All' }).click()
-  await expect(page).not.toHaveURL(/category/)
+test('a category circle opens the stays that have it', async ({ page }) => {
+  await page.goto('/')
+  await page
+    .getByRole('navigation', { name: 'Browse by category' })
+    .getByRole('link', { name: 'Pools' })
+    .click()
+  await expect(page).toHaveURL(/\/stays\?amenity=pool$/)
+  await expect(cards(page)).toHaveCount(7)
+  await expect(page.getByRole('button', { name: 'Remove Swimming pool' })).toBeVisible()
 })
 
-test('the chosen category is in view when its link is opened', async ({ page }) => {
-  await page.goto('/?category=heritage')
-  await expect(categories(page).getByRole('link', { name: 'Heritage' })).toBeInViewport({
-    ratio: 1,
-  })
-})
-
-test('offers and trending lead the page, and step aside for a search', async ({ page }) => {
+test('offers and trending lead the home page', async ({ page }) => {
   await page.goto('/')
   const offers = page.getByRole('region', { name: 'Tonight’s offers' })
   await expect(offers.getByRole('article')).toHaveCount(6)
@@ -189,13 +173,12 @@ test('offers and trending lead the page, and step aside for a search', async ({ 
     page.getByRole('region', { name: 'Trending this week' }).getByRole('article'),
   ).toHaveCount(4)
   await page.getByRole('link', { name: /^Munnar/ }).click()
-  await expect(cards(page)).toHaveCount(2)
-  await expect(offers).toBeHidden()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 stays in Munnar')
 })
 
 test('dragging a card changes its photo without opening it', async ({ page, isMobile }) => {
   test.skip(isMobile, 'touch uses the browser’s own scrolling')
-  await page.goto('/?where=wayanad')
+  await page.goto('/stays?where=wayanad')
   const card = cards(page).filter({ hasText: 'The Blue House' })
   await card.scrollIntoViewIfNeeded()
   const box = await card.getByRole('img').first().boundingBox()
@@ -223,15 +206,4 @@ test('search stays within reach while scrolling', async ({ page }) => {
   await page.goto('/')
   await cards(page).last().scrollIntoViewIfNeeded()
   await expect(page.getByRole('search')).toBeInViewport({ ratio: 1 })
-})
-
-test('a filter chosen far down the page leaves the results in view', async ({ page }) => {
-  await page.goto('/')
-  const hotels = page.getByRole('link', { name: 'Hotels', exact: true })
-  await hotels.scrollIntoViewIfNeeded()
-  await page.evaluate(() => window.scrollBy(0, 60))
-  await hotels.click()
-  await expect(cards(page)).toHaveCount(8)
-  await expect(page.getByRole('heading', { name: 'Places to stay' })).toBeInViewport()
-  await expect(cards(page).first()).toBeInViewport()
 })

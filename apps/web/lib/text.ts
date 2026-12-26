@@ -12,4 +12,5 @@ const rupees = new Intl.NumberFormat('en-IN', {
   currency: 'INR',
   maximumFractionDigits: 0,
 })
-export const formatPaise = (paise: number) => rupees.format(paise / 100)
+export const formatRupees = (amount: number) => rupees.format(amount)
+export const formatPaise = (paise: number) => formatRupees(paise / 100)

@@ -1,4 +1,4 @@
-import type { StayCard } from '@easybook/contracts'
+import type { StayCard, StayResults } from '@easybook/contracts'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { startTestApp, type TestApp } from './helpers.js'
@@ -60,10 +60,72 @@ test.each([
   expect(body.error.code).toBe('VALIDATION_FAILED')
 })
 
+const find = async (query = ''): Promise<StayResults> => {
+  const { status, body } = await app.get(`/api/public/stays/search${query}`)
+  expect(status, query).toBe(200)
+  return body
+}
+
+test('results are filtered by every group and shown a page at a time', async () => {
+  const all = await find()
+  expect([all.total, all.stays.length]).toEqual([24, 20])
+  expect((await find('?page=2')).stays).toHaveLength(24)
+  expect((await find('?kind=hotel&kind=resort')).total).toBe(16)
+  expect((await find('?city=Goa&city=Munnar')).total).toBe(4)
+  const both = await find('?amenity=pool&amenity=wifi&page=2')
+  expect(both.total).toBeGreaterThan(0)
+  expect(
+    both.stays.every((s) => s.amenities.includes('pool') && s.amenities.includes('wifi')),
+  ).toBe(true)
+  expect((await find('?offer=1')).stays.every((s) => s.hasOffer)).toBe(true)
+  expect((await find('?trending=1')).total).toBe(4)
+  expect((await find('?where=wayanad&kind=resort')).total).toBe(1)
+})
+
+test('each count is what choosing that option would show', async () => {
+  const { counts } = await find('?kind=hotel&amenity=wifi')
+  // Another type adds to the list; another amenity narrows it.
+  expect(counts.kind.resort).toBe((await find('?kind=resort&amenity=wifi')).total)
+  for (const amenity of ['pool', 'breakfast'] as const) {
+    const { total } = await find(`?kind=hotel&amenity=wifi&amenity=${amenity}`)
+    expect(counts.amenity[amenity] ?? 0, amenity).toBe(total)
+  }
+  for (const city of ['Goa', 'Jaipur'])
+    expect(counts.city[city] ?? 0).toBe((await find(`?kind=hotel&amenity=wifi&city=${city}`)).total)
+  expect(counts.offer).toBe((await find('?kind=hotel&amenity=wifi&offer=1')).total)
+  expect(Object.keys((await find('?city=Goa')).counts.city)).toHaveLength(12)
+})
+
+test('price filters and sorting use the price a card shows', async () => {
+  const { body } = await app.get('/api/public/stays/prices')
+  const shown = new Map<string, number>(
+    body.map((p: { slug: string; fromPaise: number; tonight: { paise: number } | null }) => [
+      p.slug,
+      p.tonight?.paise ?? p.fromPaise,
+    ]),
+  )
+  const priced = async (query: string) =>
+    (await find(query)).stays.map((stay) => shown.get(stay.slug) ?? 0)
+  const low = await priced('?sort=price_low&page=2')
+  expect(low).toEqual([...shown.values()].sort((a, b) => a - b))
+  expect(await priced('?sort=price_high&page=2')).toEqual(low.toReversed())
+  const range = await priced('?min=2200&max=3400&page=2')
+  expect(range).toHaveLength(low.filter((p) => p >= 220_000 && p <= 340_000).length)
+  expect(Math.min(...range)).toBe(220_000)
+  expect((await find('?sort=popular')).stays[0]?.slug).toBe('jal-bagh')
+})
+
+test.each(['kind=castle', 'amenity=tv', 'min=-1', 'max=1.5', 'sort=name', 'page=0', 'offer=yes'])(
+  'the results refuse %s',
+  async (query) => {
+    expect((await app.get(`/api/public/stays/search?${query}`)).status).toBe(422)
+  },
+)
+
 test('listing answers contain no price, tenant or owner', async () => {
   const cards = await list()
   const { body: detail } = await app.get('/api/public/stays/the-blue-house-wayanad')
-  for (const key of [...keysIn(cards), ...keysIn(detail)])
+  for (const key of [...keysIn(cards), ...keysIn(detail), ...keysIn(await find())])
     expect(key).not.toMatch(/paise|tenant|owner/i)
   expect(JSON.stringify([cards, detail])).not.toContain('Kabani Stays')
   expect(cards[0]).toMatchObject({ isDemo: true, photos: expect.any(Array) })
