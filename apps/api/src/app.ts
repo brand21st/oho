@@ -27,7 +27,8 @@ export async function createApi(
 ): Promise<NestFastifyApplication> {
   const api = await NestFactory.create<NestFastifyApplication>(
     ApiModule.register(config, options),
-    new FastifyAdapter(),
+    // Visitors' addresses come through our own proxies, which are on private networks.
+    new FastifyAdapter({ trustProxy: 'loopback, uniquelocal' }),
     { logger: options.logger },
   )
   api.useGlobalFilters(new ErrorFilter())

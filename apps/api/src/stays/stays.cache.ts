@@ -24,6 +24,12 @@ export class StaysCache implements OnApplicationShutdown {
     return value
   }
 
+  /** True once a day for each name. False when Redis is down, so nothing is counted twice. */
+  async isFirst(name: string): Promise<boolean> {
+    const saved = await this.redis.set(name, 1, 'EX', VERSION_SECONDS, 'NX').catch(() => null)
+    return saved === 'OK'
+  }
+
   /** Makes every saved result unreachable. The old keys then expire by themselves. */
   async clear(): Promise<void> {
     await this.redis.set('stays:version', randomUUID(), 'EX', VERSION_SECONDS)

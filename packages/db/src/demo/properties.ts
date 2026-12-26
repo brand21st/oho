@@ -39,6 +39,23 @@ const room = (
   maxChildren = 1,
 ): DemoRoom => ({ name, description, count, base, weekend, adults: 2, maxAdults, maxChildren })
 
+/** Percent off the cheapest room every night for the next 60 days. */
+export const DEMO_OFFERS: Record<string, number> = {
+  'kabani-hill-resort': 20,
+  'laterite-point': 15,
+  'silver-oak-retreat': 25,
+  'stillwater-cottages': 18,
+  'palm-grove-house': 15,
+  'green-window-house': 10,
+}
+/** Made-up page views, so the demo has something trending. */
+export const DEMO_VIEWS: Record<string, number> = {
+  'jal-bagh': 184,
+  'chitra-haveli': 141,
+  'painted-huts': 96,
+  'hammock-hill-home': 63,
+}
+
 export const DEMO_OWNERS: DemoOwner[] = [
   {
     name: 'Kabani Stays',

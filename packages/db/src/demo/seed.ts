@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto'
+import { addDays, type LocalDate } from '@easybook/domain'
 import { getTableColumns, type SQL, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import type { Db, Tx } from '../client.js'
 import * as schema from '../schema.js'
 import {
+  DEMO_OFFERS,
   DEMO_OWNERS,
   DEMO_ROOM_PHOTOS,
   DEMO_SHARED_PHOTOS,
+  DEMO_VIEWS,
   type DemoProperty,
   type DemoRoom,
 } from './properties.js'
@@ -23,15 +26,18 @@ export function assertSafeToSeed(databaseUrl: string, env: Record<string, string
   }
 }
 
-/** Adds or restores the demo properties. Running it again gives the same rows. */
-export async function seedDemo(db: Db): Promise<number> {
+/**
+ * Adds or restores the demo properties. Running it again gives the same rows. Offers cover the 60
+ * nights from `today`.
+ */
+export async function seedDemo(db: Db, today: LocalDate): Promise<number> {
   let photoOffset = 0
   await db.transaction(async (tx) => {
     for (const owner of DEMO_OWNERS) {
       const tenantId = demoId('tenant', owner.name)
       await upsert(tx, schema.tenants, [{ id: tenantId, name: owner.name }])
       for (const property of owner.properties) {
-        await seedProperty(tx, tenantId, owner, property, photoOffset++)
+        await seedProperty(tx, tenantId, owner, property, photoOffset++, today)
       }
     }
   })
@@ -44,6 +50,7 @@ async function seedProperty(
   place: { city: string; state: string },
   property: DemoProperty,
   photoOffset: number,
+  today: LocalDate,
 ) {
   const { slug } = property
   const propertyId = demoId('property', slug)
@@ -102,6 +109,16 @@ async function seedProperty(
     )
     await seedListing(tx, { tenantId, propertyId, slug, room, unitIds, allocationMode: 'any' })
   }
+
+  // Earlier demo offers would otherwise stay on nights or rooms that no longer have one.
+  await tx.execute(sql`delete from rate_overrides o using listings l
+    where l.id = o.listing_id and l.property_id = ${propertyId}`)
+  const percent = DEMO_OFFERS[slug]
+  const offered = property.rooms.toSorted((a, b) => a.base - b.base)[0]
+  if (percent && offered) await seedOffer(tx, { tenantId, slug, room: offered, percent, today })
+  await tx.execute(sql`insert into stay_views (property_id, day, views)
+    select ${propertyId}, ${today}, ${DEMO_VIEWS[slug] ?? 0} where ${DEMO_VIEWS[slug] ?? 0} > 0
+    on conflict (property_id, day) do update set views = excluded.views`)
 
   if (property.whole) {
     const sum = (key: 'adults' | 'maxAdults' | 'maxChildren') =>
@@ -172,6 +189,31 @@ async function seedListing(
       extraChildPaise: 40_000,
     },
   ])
+}
+
+async function seedOffer(
+  tx: Tx,
+  input: { tenantId: string; slug: string; room: DemoRoom; percent: number; today: LocalDate },
+) {
+  const { tenantId, slug, room, percent, today } = input
+  const listingId = demoId('listing', slug, room.name)
+  await upsert(
+    tx,
+    schema.rateOverrides,
+    Array.from({ length: 60 }, (_, n) => {
+      const night = addDays(today, n)
+      const isWeekend = [5, 6].includes(new Date(`${night}T00:00:00Z`).getUTCDay())
+      const usual = isWeekend ? (room.weekend ?? room.base) : room.base
+      const rupees = Math.floor((usual * (100 - percent)) / 5000) * 50
+      return {
+        id: demoId('offer', listingId, night),
+        tenantId,
+        listingId,
+        night,
+        amountPaise: rupees * 100,
+      }
+    }),
+  )
 }
 
 /** Inserts rows, or restores every given column when the ID already exists. */

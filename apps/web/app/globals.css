@@ -11,6 +11,35 @@
   --color-mist: #e3e8e1;
   --color-alert: #9b2c1b;
 
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+
   --font-display: var(--face-display), var(--face-rupee), system-ui, sans-serif;
   --font-sans: var(--face-body), var(--face-rupee), system-ui, sans-serif;
 }
@@ -22,6 +51,7 @@
     font-family: var(--font-sans);
     line-height: 1.5;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6.5rem; /* keeps focused links clear of the search bar */
   }
   h1,
   h2,
@@ -99,5 +129,121 @@
 @keyframes turn {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@utility photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding-inline: 0.65rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The usual price is crossed out after the tag has settled. */
+@utility price-struck {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 52% / 100% 2px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: strike 350ms 500ms ease-out backwards;
+  }
+}
+@keyframes strike {
+  from {
+    background-size: 0 2px;
+  }
+}
+
+@utility place-link {
+  display: inline-block;
+  padding-block: 0.35rem;
+  background: linear-gradient(var(--color-marigold), var(--color-marigold)) no-repeat 0 88% / 0 4px;
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 4px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-size 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@utility stack-card {
+  transform-origin: 20% 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 700ms var(--ease-spring),
+      translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      rotate 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 300ms;
+  }
+}
+
+/* Photos ease into place with the scroll. Browsers without scroll timelines show them still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .card-timeline {
+      view-timeline: --card block;
+    }
+    .row-timeline {
+      view-timeline: --card inline;
+    }
+    .photo-settle {
+      animation: settle linear both;
+      animation-timeline: --card;
+      animation-range: entry 0% cover 45%;
+    }
+    .photo-drift {
+      animation: drift linear both;
+      animation-timeline: --card;
+    }
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.18);
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1.16) translateX(-5%);
+  }
+  to {
+    transform: scale(1.16) translateX(5%);
+  }
+}
+
+/* Between pages and filters: a card's photo grows into the stay's page, and results glide. */
+.search-dock {
+  view-transition-name: search-dock;
+}
+::view-transition-group(search-dock) {
+  z-index: 10;
+}
+::view-transition-group(.stay-photo) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(.stay-photo),
+::view-transition-new(.stay-photo) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-group(.stay-card) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

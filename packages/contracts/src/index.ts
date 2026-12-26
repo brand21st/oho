@@ -16,4 +16,6 @@ export {
   type StayPhoto,
   type StayPrice,
   type StayRoom,
+  type StaySummary,
+  type TonightOffer,
 } from './stays.js'

@@ -73,7 +73,11 @@ test('prices match the listed stays and are never cached by browsers', async () 
   const { body, headers } = await app.get('/api/public/stays/prices?where=wayanad')
   expect(headers['cache-control']).toBe('no-store')
   expect(body).toHaveLength(2)
-  expect(body).toContainEqual({ slug: 'the-blue-house-wayanad', fromPaise: 150_000 })
+  expect(body).toContainEqual({
+    slug: 'the-blue-house-wayanad',
+    fromPaise: 150_000,
+    tonight: null,
+  })
 })
 
 test('detail and room prices', async () => {
@@ -90,6 +94,39 @@ test('detail and room prices', async () => {
   expect(prices.body.map((p: { fromPaise: number }) => p.fromPaise)).toEqual([
     150_000, 180_000, 300_000,
   ])
+})
+
+test('tonight prices match the stays marked as offers', async () => {
+  const cards = await list()
+  const { body } = await app.get('/api/public/stays/prices')
+  const offers = body.filter((p: { tonight: unknown }) => p.tonight)
+  expect(offers).toHaveLength(6)
+  for (const { slug, tonight } of offers) {
+    expect(cards.find((card) => card.slug === slug)?.hasOffer).toBe(true)
+    expect(tonight.paise).toBeLessThanOrEqual(tonight.usualPaise * 0.95)
+  }
+  expect(cards.filter((card) => card.hasOffer)).toHaveLength(6)
+  expect(cards.filter((card) => card.trending)).toHaveLength(4)
+  const rooms = await app.get(`/api/public/stays/${offers[0].slug}/prices`)
+  expect(rooms.body.filter((r: { tonight: unknown }) => r.tonight)).toHaveLength(1)
+})
+
+test('a visitor counts once a day for each stay', async () => {
+  const visit = async (slug: string, agent: string) =>
+    (
+      await app.api.inject({
+        method: 'POST',
+        url: `/api/public/stays/${slug}/views`,
+        headers: { 'user-agent': agent },
+      })
+    ).statusCode
+  expect(await visit('ghat-road-hotel', 'one')).toBe(204)
+  expect(await visit('ghat-road-hotel', 'one')).toBe(204)
+  expect(await visit('ghat-road-hotel', 'two')).toBe(204)
+  expect(await visit('nowhere', 'one')).toBe(204)
+  const rows = await app.db.owner.execute(sql`select v.views, v.day::text from stay_views v
+    join properties p on p.id = v.property_id where p.slug = 'ghat-road-hotel'`)
+  expect([...rows]).toEqual([{ views: 2, day: '2027-01-04' }])
 })
 
 test('unknown and unpublished places are not found', async () => {

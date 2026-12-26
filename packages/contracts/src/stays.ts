@@ -45,7 +45,8 @@ export interface StayPhoto {
   height: number
 }
 
-export interface StayCard {
+/** What a card and a stay's own page both show. */
+export interface StaySummary {
   slug: string
   name: string
   kind: PropertyKind
@@ -54,6 +55,14 @@ export interface StayCard {
   maxGuests: number
   photos: StayPhoto[]
   isDemo: boolean
+  amenities: AmenityKey[]
+}
+
+export interface StayCard extends StaySummary {
+  /** Among the most viewed stays of the last 7 days. */
+  trending: boolean
+  /** A room costs less tonight than usual. The prices come with StayPrice. */
+  hasOffer: boolean
 }
 
 export interface StayRoom {
@@ -65,21 +74,28 @@ export interface StayRoom {
   maxChildren: number
 }
 
-export interface StayDetail extends StayCard {
+export interface StayDetail extends StaySummary {
   description: string
-  amenities: AmenityKey[]
   checkInTime: string
   checkOutTime: string
   rooms: StayRoom[]
 }
 
-/** Lowest nightly price in the next 60 days, before tax. */
+/** Tonight's price where it is at least 5% below the usual one and a room is free. */
+export interface TonightOffer {
+  paise: number
+  usualPaise: number
+}
+
+/** `fromPaise` is the lowest nightly price in the next 60 days. All prices are before tax. */
 export interface StayPrice {
   slug: string
   fromPaise: number
+  tonight: TonightOffer | null
 }
 
 export interface RoomPrice {
   listingId: string
   fromPaise: number
+  tonight: TonightOffer | null
 }

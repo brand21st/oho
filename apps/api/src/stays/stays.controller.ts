@@ -1,5 +1,6 @@
 import { MAX_SEARCH_GUESTS, PROPERTY_KINDS, STAY_CATEGORIES } from '@easybook/contracts'
-import { Controller, Get, Header, Inject, Param, Query } from '@nestjs/common'
+import { Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common'
+import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { type StaySearch, StaysService } from './stays.service.js'
@@ -46,5 +47,11 @@ export class StaysController {
   @Header('cache-control', 'no-store')
   roomPrices(@Param('slug') slug: string) {
     return this.stays.roomPrices(slug)
+  }
+
+  @Post(':slug/views')
+  @HttpCode(204)
+  async countView(@Param('slug') slug: string, @Req() request: FastifyRequest) {
+    await this.stays.countView(slug, `${request.ip}/${request.headers['user-agent']}`)
   }
 }

@@ -22,7 +22,7 @@ export interface TestApp {
 /** An API with demo stays. Each test app has its own database and Redis prefix. */
 export async function startTestApp(options: { redisUrl?: string } = {}): Promise<TestApp> {
   const db = await createTestDb()
-  await seedDemo(db.owner)
+  await seedDemo(db.owner, '2027-01-04')
   await db.app.execute(sql`select refresh_stay_index('2027-01-04')`)
   const config: ApiConfig = {
     databaseUrl: db.appUrl,

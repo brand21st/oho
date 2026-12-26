@@ -9,7 +9,7 @@ let db: TestDb
 
 beforeAll(async () => {
   db = await createTestDb()
-  await seedDemo(db.owner)
+  await seedDemo(db.owner, TODAY)
   await refresh()
 })
 afterAll(() => db?.close())
@@ -22,10 +22,15 @@ interface Stay extends Record<string, unknown> {
   city: string
   max_guests: number
   from_paise: string
+  offer_paise: string | null
+  usual_paise: string | null
+  trending: boolean
   photos: { path: string; alt: string }[]
 }
 const stays = async (place: string | null = null, guests = 1, kind: string | null = null) => [
-  ...(await db.app.execute<Stay>(sql`select * from public_stays(${place}, ${guests}, ${kind})`)),
+  ...(await db.app.execute<Stay>(
+    sql`select * from public_stays(${TODAY}, ${place}, ${guests}, ${kind})`,
+  )),
 ]
 const fromPaise = async (slug: string) =>
   Number((await stays()).find((stay) => stay.slug === slug)?.from_paise)
@@ -60,7 +65,7 @@ async function anyListing() {
     })
     .from(schema.listings)
     .innerJoin(schema.properties, eq(schema.properties.id, schema.listings.propertyId))
-    .where(eq(schema.properties.kind, 'hotel'))
+    .where(eq(schema.properties.slug, 'sandstone-hotel')) // has no demo offer
     .limit(1)
   if (!row) throw new Error('No demo hotel')
   return row
@@ -82,14 +87,14 @@ test('the demo has 24 stays: 8 of each kind and 2 in each of 12 places', async (
 
 test('seeding again keeps the same rows', async () => {
   const before = await snapshot()
-  await seedDemo(db.owner)
+  await seedDemo(db.owner, TODAY)
   expect(await snapshot()).toEqual(before)
 })
 
 test('a category finds the stays that list it', async () => {
   const slugs = async (category: string, kind: string | null = null) => {
     const rows = await db.app.execute<Stay>(
-      sql`select * from public_stays(null, 1, ${kind}, ${category})`,
+      sql`select * from public_stays(${TODAY}, null, 1, ${kind}, ${category})`,
     )
     return rows.map((row) => row.slug).sort()
   }
@@ -143,9 +148,65 @@ test('the From price is the lowest night in the next 60 days', async () => {
     .where(eq(schema.ratePlans.listingId, listing.id))
   await refresh()
   expect(await fromPaise(slug)).toBe(6000)
-  await seedDemo(db.owner)
+  await seedDemo(db.owner, TODAY)
   await refresh()
   expect(await fromPaise(slug)).toBe(normal)
+})
+
+test('an offer is a price for tonight at least 5% below the usual one, with a room free', async () => {
+  const { listing, slug, property } = await anyListing()
+  const { tenantId } = listing
+  const offer = async (guests = 1) => {
+    const row = (await stays(null, guests)).find((stay) => stay.slug === slug)
+    return row?.offer_paise ? [Number(row.offer_paise), Number(row.usual_paise)] : null
+  }
+  const setNight = async (night: string, amountPaise: number) => {
+    await db.owner
+      .delete(schema.rateOverrides)
+      .where(eq(schema.rateOverrides.listingId, listing.id))
+    await db.owner
+      .insert(schema.rateOverrides)
+      .values({ tenantId, listingId: listing.id, night, amountPaise })
+  }
+  await db.owner
+    .update(schema.ratePlans)
+    .set({ basePaise: 100_000, weekendPaise: 200_000 })
+    .where(eq(schema.ratePlans.listingId, listing.id))
+  expect(await offer()).toBeNull()
+  await setNight(TODAY, 96_000)
+  expect(await offer(), 'too small to call an offer').toBeNull()
+  await setNight('2027-01-05', 50_000)
+  expect(await offer(), 'tomorrow').toBeNull()
+  await setNight(TODAY, 80_000)
+  expect(await offer()).toEqual([80_000, 100_000])
+  expect(await offer(20), 'the room is too small').toBeNull()
+
+  await db.owner.execute(sql`with block as (
+      insert into unit_blocks (tenant_id, property_id, unit_id, starts_on, ends_on, reason)
+      select ${tenantId}, ${property}, unit_id, ${TODAY}, date '2027-01-05', 'full'
+      from listing_units where listing_id = ${listing.id} returning id, unit_id)
+    insert into unit_nights (tenant_id, property_id, unit_id, night, block_id)
+    select ${tenantId}, ${property}, unit_id, ${TODAY}, id from block`)
+  expect(await offer(), 'no room free').toBeNull()
+  await db.owner.execute(sql`delete from unit_blocks`)
+  await seedDemo(db.owner, TODAY)
+})
+
+test('trending is the most viewed places of the last 7 days', async () => {
+  const trending = async () => {
+    await refresh()
+    return (await stays()).filter((stay) => stay.trending).map((stay) => stay.slug)
+  }
+  const view = (slug: string, day: string, times: number) =>
+    db.app.execute(
+      sql`select count_stay_view(${slug}, ${day}) from generate_series(1, ${times}::int)`,
+    )
+  await db.owner.execute(sql`delete from stay_views`)
+  await view('hotel-ochre', '2026-12-28', 40) // 8 days ago
+  await view('jal-bagh', '2026-12-29', 19)
+  expect(await trending()).toEqual([])
+  await view('jal-bagh', TODAY, 1)
+  expect(await trending()).toEqual(['jal-bagh'])
 })
 
 test('only published properties are returned, even before the next refresh', async () => {

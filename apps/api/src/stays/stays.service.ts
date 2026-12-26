@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   type AmenityKey,
   AppError,
@@ -9,6 +10,8 @@ import {
   type StayDetail,
   type StayPhoto,
   type StayPrice,
+  type StaySummary,
+  type TonightOffer,
 } from '@easybook/contracts'
 import type { Db } from '@easybook/db'
 import { indiaToday } from '@easybook/domain'
@@ -34,24 +37,29 @@ interface CardRow extends Record<string, unknown> {
   is_demo: boolean
   max_guests: number
   photos: StayPhoto[]
+  amenities: AmenityKey[]
 }
-interface SearchRow extends CardRow {
-  from_paise: string // Postgres bigint
+/** Postgres bigints arrive as text. */
+interface PriceColumns {
+  from_paise: string
+  offer_paise: string | null
+  usual_paise: string | null
+}
+interface SearchRow extends CardRow, PriceColumns {
+  trending: boolean
 }
 interface DetailRow extends CardRow {
   description: string
-  amenities: AmenityKey[]
   check_in_time: string
   check_out_time: string
 }
-interface RoomRow extends Record<string, unknown> {
+interface RoomRow extends Record<string, unknown>, PriceColumns {
   listing_id: string
   name: string
   description: string
   whole_property: boolean
   max_adults: number
   max_children: number
-  from_paise: string
 }
 
 @Injectable()
@@ -63,13 +71,17 @@ export class StaysService {
   ) {}
 
   async list(search: StaySearch): Promise<StayCard[]> {
-    return (await this.search(search)).map(toCard)
+    return (await this.search(search)).map((row) => ({
+      ...toSummary(row),
+      trending: row.trending,
+      hasOffer: row.offer_paise !== null,
+    }))
   }
 
   async prices(search: StaySearch): Promise<StayPrice[]> {
     return (await this.search(search)).map((row) => ({
       slug: row.slug,
-      fromPaise: Number(row.from_paise),
+      ...toPrices(row),
     }))
   }
 
@@ -82,9 +94,8 @@ export class StaysService {
     const row = rows[0]
     if (!row) throw notFound()
     return {
-      ...toCard(row),
+      ...toSummary(row),
       description: row.description,
-      amenities: row.amenities,
       checkInTime: row.check_in_time,
       checkOutTime: row.check_out_time,
       rooms: rooms.map((room) => ({
@@ -104,16 +115,26 @@ export class StaysService {
     if (rooms.length === 0) throw notFound()
     return rooms.map((room) => ({
       listingId: room.listing_id,
-      fromPaise: Number(room.from_paise),
+      ...toPrices(room),
     }))
+  }
+
+  /** Counts one look at a stay for each visitor and day. */
+  async countView(slug: string, visitor: string): Promise<void> {
+    if (!isStaySlug(slug)) return
+    const today = indiaToday(this.clock.now())
+    const id = createHash('sha256').update(`${today}/${slug}/${visitor}`).digest('base64url')
+    if (!(await this.cache.isFirst(`view:${id}`))) return
+    await this.db.execute(sql`select count_stay_view(${slug}, ${today})`)
   }
 
   private async search({ where, guests, kind, category }: StaySearch): Promise<SearchRow[]> {
     const place = where?.toLowerCase() || null
-    const key = JSON.stringify([place, guests ?? 1, kind ?? null, category ?? null])
+    const today = indiaToday(this.clock.now())
+    const key = JSON.stringify([today, place, guests ?? 1, kind ?? null, category ?? null])
     const rows = await this.cache.getOrLoad(key, async () => [
       ...(await this.db.execute<SearchRow>(
-        sql`select * from public_stays(${place}, ${guests ?? 1}, ${kind ?? null}, ${category ?? null})`,
+        sql`select * from public_stays(${today}, ${place}, ${guests ?? 1}, ${kind ?? null}, ${category ?? null})`,
       )),
     ])
     // Saved results can be minutes old, and a suspended place must disappear at once.
@@ -135,7 +156,17 @@ export class StaysService {
 
 const notFound = () => new AppError('NOT_FOUND', 'This stay is not available')
 
-function toCard(row: CardRow): StayCard {
+function toPrices(row: PriceColumns): { fromPaise: number; tonight: TonightOffer | null } {
+  return {
+    fromPaise: Number(row.from_paise),
+    tonight:
+      row.offer_paise === null
+        ? null
+        : { paise: Number(row.offer_paise), usualPaise: Number(row.usual_paise) },
+  }
+}
+
+function toSummary(row: CardRow): StaySummary {
   return {
     slug: row.slug,
     name: row.name,
@@ -145,5 +176,6 @@ function toCard(row: CardRow): StayCard {
     maxGuests: row.max_guests,
     photos: row.photos,
     isDemo: row.is_demo,
+    amenities: row.amenities,
   }
 }

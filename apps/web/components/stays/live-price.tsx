@@ -1,9 +1,14 @@
 'use client'
 
+import type { TonightOffer } from '@easybook/contracts'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { fill, formatPaise, text } from '@/lib/text'
 
-type Prices = Map<string, number> | 'loading' | 'failed'
+interface Price {
+  fromPaise: number
+  tonight: TonightOffer | null
+}
+type Prices = Map<string, Price> | 'loading' | 'failed'
 const PricesContext = createContext<Prices>('loading')
 
 /** Loads the prices for a whole list in one request. Prices are never part of the page's HTML. */
@@ -21,8 +26,8 @@ export function PriceProvider(props: {
     fetch(url, { signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Prices answered ${response.status}`)
-        const rows = (await response.json()) as ({ fromPaise: number } & Record<string, string>)[]
-        setPrices(new Map(rows.map((row) => [row[idField] ?? '', row.fromPaise])))
+        const rows = (await response.json()) as (Price & { slug?: string; listingId?: string })[]
+        setPrices(new Map(rows.map((row) => [row[idField] ?? '', row])))
       })
       .catch(() => {
         if (!request.signal.aborted) setPrices('failed')
@@ -33,9 +38,16 @@ export function PriceProvider(props: {
   return <PricesContext value={prices}>{children}</PricesContext>
 }
 
-export function LivePrice({ id }: { id: string }) {
+function usePrice(id: string): Price | 'loading' | undefined {
   const prices = useContext(PricesContext)
-  if (prices === 'loading') {
+  if (typeof prices === 'string') return prices === 'loading' ? prices : undefined
+  return prices.get(id)
+}
+
+/** Tonight's offer beside the usual price, or the lowest price of the next 60 days. */
+export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?: boolean }) {
+  const price = usePrice(id)
+  if (price === 'loading') {
     return (
       <span className="key-tag opacity-60">
         <span className="sr-only">{text.price.loading}</span>
@@ -43,11 +55,39 @@ export function LivePrice({ id }: { id: string }) {
       </span>
     )
   }
-  const paise = prices === 'failed' ? undefined : prices.get(id)
-  if (paise === undefined) return <span className="key-tag">{text.price.failed}</span>
+  if (!price) return <span className="key-tag">{text.price.failed}</span>
+  const { tonight } = price
+  if (!tonight) {
+    return (
+      <span className="key-tag key-tag-hung">
+        {fill(text.price.from, { price: formatPaise(price.fromPaise) })}
+      </span>
+    )
+  }
   return (
-    <span className="key-tag key-tag-hung">
-      {fill(text.price.from, { price: formatPaise(paise) })}
+    <span className="key-tag key-tag-hung gap-1.5">
+      <span>
+        <span className={sayTonight ? '' : 'sr-only'}>{text.price.tonight} </span>
+        {formatPaise(tonight.paise)}
+      </span>
+      <span className="sr-only">{text.price.usually}</span>
+      <s className="price-struck font-medium">{formatPaise(tonight.usualPaise)}</s>
+      <span>{text.price.taxes}</span>
+    </span>
+  )
+}
+
+/** Names the offer at once, then adds how much it saves when the prices arrive. */
+export function OfferBadge({ id }: { id: string }) {
+  const price = usePrice(id)
+  const tonight = typeof price === 'object' ? price.tonight : null
+  return (
+    <span className="photo-badge bg-ink text-paper">
+      {tonight
+        ? fill(text.price.percentOff, {
+            percent: Math.floor(((tonight.usualPaise - tonight.paise) * 100) / tonight.usualPaise),
+          })
+        : text.price.offer}
     </span>
   )
 }
