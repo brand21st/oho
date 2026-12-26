@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "title": "{brand}: hotels, resorts and homestays in India",
+    "description": "Find independent hotels, resorts and homestays across India.",
+    "stayTitle": "{name}, {city}"
+  },
+  "demoLabel": "Notice",
+  "demo": "Demo data: these places are made up for testing.",
+  "skip": "Skip to stays",
+  "home": {
+    "heading": "Stay somewhere with a name, not a number.",
+    "intro": "Independent hotels, resorts and homestays across India, run by the people who own them."
+  },
+  "search": {
+    "label": "Search stays",
+    "where": "Where to?",
+    "wherePlaceholder": "Place or property name",
+    "guests": "Guests",
+    "fewer": "Fewer guests",
+    "more": "More guests",
+    "submit": "Search",
+    "searching": "Searching",
+    "anywhere": "Anywhere",
+    "summary": "{where}, {guests}",
+    "close": "Close"
+  },
+  "guestCount": { "one": "{count} guest", "other": "{count} guests" },
+  "kinds": {
+    "label": "Type of stay",
+    "all": "All",
+    "hotel": "Hotels",
+    "resort": "Resorts",
+    "homestay": "Homestays"
+  },
+  "kindOne": { "hotel": "Hotel", "resort": "Resort", "homestay": "Homestay" },
+  "results": {
+    "heading": "Places to stay",
+    "headingWhere": "Stays matching “{where}”",
+    "one": "{count} stay",
+    "other": "{count} stays",
+    "emptyTitle": "No stays match this search",
+    "emptyBody": "Try another place, fewer guests or a different type of stay.",
+    "clear": "Clear search",
+    "errorTitle": "Stays could not be loaded",
+    "errorBody": "The connection to our server failed. Your search is still in the address bar.",
+    "retry": "Try again"
+  },
+  "card": {
+    "place": "{kind} in {city}, {state}",
+    "placeOnly": "{kind} in {city}",
+    "sleeps": "Sleeps up to {count}",
+    "previous": "Previous photo of {name}",
+    "next": "Next photo of {name}"
+  },
+  "price": {
+    "from": "From {price} + taxes",
+    "loading": "Loading price",
+    "failed": "Price not available"
+  },
+  "stay": {
+    "back": "All stays",
+    "about": "About this place",
+    "amenities": "What you will find",
+    "rooms": "Rooms and prices",
+    "roomsNote": "Lowest nightly price in the next 60 days, before tax.",
+    "sleeps": "Up to {adults} adults and {children} children",
+    "sleepsOneChild": "Up to {adults} adults and 1 child",
+    "sleepsAdults": "Up to {adults} adults",
+    "times": "Check-in from {checkIn}. Check-out by {checkOut}.",
+    "soonTitle": "Online booking opens soon",
+    "soonBody": "You can look around for now. Dates and booking are on the way.",
+    "photos": "See all {count} photos",
+    "photosTitle": "Photos of {name}",
+    "closePhotos": "Close photos"
+  },
+  "notFound": {
+    "title": "This page is not here",
+    "body": "The link may be old, or the place may have stopped listing.",
+    "action": "See all stays"
+  },
+  "amenity": {
+    "wifi": "Wi-Fi",
+    "breakfast": "Breakfast",
+    "pool": "Swimming pool",
+    "air_conditioning": "Air conditioning",
+    "hot_water": "Hot water",
+    "parking": "Parking",
+    "restaurant": "Restaurant",
+    "kitchen": "Kitchen",
+    "garden": "Garden",
+    "mountain_view": "Hill view",
+    "sea_view": "Sea view",
+    "water_view": "Water view",
+    "bonfire": "Bonfire",
+    "ayurveda": "Ayurveda",
+    "workspace": "Desk to work at",
+    "power_backup": "Power backup"
+  }
+}

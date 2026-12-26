@@ -16,6 +16,15 @@ Stage 1 is several connected systems, so it is built as seven parts. Each part w
 
 Parts 2 and 3 both build on Part 1 and do not depend on each other.
 
+## Guest listing page, moved forward from stage 3
+
+[Plan](2026-12-26-stays-landing-and-seed.md), built on branch `stays-landing`. It changes other parts:
+
+- `/` is now the guest listing page. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
+- Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
+- `0003_stays.sql` is taken, so Part 3's migration becomes `0004`. It extends the `property_photos` table that already exists.
+- `pnpm dev` starts everything locally and `pnpm seed` adds 24 demo stays.
+
 ## Client tasks to start now
 
 | Task | Needed by |
