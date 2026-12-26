@@ -35,7 +35,10 @@ export default async function StayPage({ params }: Props) {
       <header className="on-ink bg-ink text-paper">
         <div className="mx-auto flex max-w-[76rem] items-center justify-between px-4 py-3 sm:px-8">
           <BrandLink />
-          <Link href="/" className="inline-flex min-h-11 items-center font-medium hover:underline">
+          <Link
+            href="/stays"
+            className="inline-flex min-h-11 items-center font-medium hover:underline"
+          >
             {text.stay.back}
           </Link>
         </div>

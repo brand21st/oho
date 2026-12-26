@@ -1,27 +1,48 @@
 import { expect, test } from 'vitest'
-import { parseSearch, searchQuery } from '../lib/search'
+import { EMPTY_SEARCH, filterCount, parseSearch, searchQuery } from '../lib/search'
 import { highlightsText, placeText, roomSleepsText } from '../lib/stay-text'
 
 test('reads a full address and writes the same one', () => {
   const search = parseSearch({
     where: ' Fort Kochi ',
     guests: '4',
-    kind: 'hotel',
-    category: 'garden',
+    kind: ['resort', 'hotel'],
+    city: ['Goa', 'Goa', ''],
+    amenity: 'garden',
+    offer: '1',
+    min: '1500',
+    sort: 'price_low',
+    page: '2',
   })
-  expect(search).toEqual({ where: 'Fort Kochi', guests: 4, kind: 'hotel', category: 'garden' })
-  expect(searchQuery(search)).toBe('?where=Fort+Kochi&guests=4&kind=hotel&category=garden')
+  expect(search).toEqual({
+    ...EMPTY_SEARCH,
+    where: 'Fort Kochi',
+    guests: 4,
+    kind: ['hotel', 'resort'],
+    city: ['Goa'],
+    amenity: ['garden'],
+    offer: true,
+    min: 1500,
+    sort: 'price_low',
+    page: 2,
+  })
+  expect(searchQuery(search)).toBe(
+    '?where=Fort+Kochi&guests=4&kind=hotel&kind=resort&city=Goa&amenity=garden&offer=1&min=1500&sort=price_low&page=2',
+  )
+  expect(filterCount(search)).toBe(6)
 })
 
 test('ignores anything unusable', () => {
-  const empty = { where: '', guests: null, kind: null, category: null }
   for (const guests of ['0', '31', 'abc', '1.5', '-2']) {
-    expect(parseSearch({ guests, kind: 'castle', category: 'wifi' })).toEqual(empty)
+    expect(
+      parseSearch({ guests, kind: 'castle', amenity: 'tv', offer: 'yes', sort: 'name', page: '0' }),
+    ).toEqual(EMPTY_SEARCH)
   }
+  expect(parseSearch({ min: '5000', max: '2000' })).toEqual(EMPTY_SEARCH)
   expect(parseSearch({ where: ['Goa', 'Coorg'] }).where).toBe('Goa')
   expect(parseSearch({ where: 'x'.repeat(200) }).where).toHaveLength(60)
   expect(parseSearch({ where: '\0goa' }).where).toBe('goa')
-  expect(searchQuery(empty)).toBe('')
+  expect(searchQuery(EMPTY_SEARCH)).toBe('')
 })
 
 test('place and room text reads naturally', () => {

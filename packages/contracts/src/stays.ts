@@ -35,8 +35,14 @@ export type StayCategory = (typeof STAY_CATEGORIES)[number]
 
 export const MAX_SEARCH_GUESTS = 30
 
-/** Whether a page address can belong to a stay. "prices" is an address of its own in the API. */
-export const isStaySlug = (slug: string) => /^[a-z0-9-]{1,80}$/.test(slug) && slug !== 'prices'
+export const STAY_SORTS = ['recommended', 'popular', 'price_low', 'price_high'] as const
+export type StaySort = (typeof STAY_SORTS)[number]
+/** The results page shows this many stays, and as many again each time someone asks for more. */
+export const STAYS_PER_PAGE = 20
+
+/** Whether a page address can belong to a stay. "prices" and "search" are addresses of their own in the API. */
+export const isStaySlug = (slug: string) =>
+  /^[a-z0-9-]{1,80}$/.test(slug) && !['prices', 'search'].includes(slug)
 
 export interface StayPhoto {
   path: string
@@ -63,6 +69,21 @@ export interface StayCard extends StaySummary {
   trending: boolean
   /** A room costs less tonight than usual. The prices come with StayPrice. */
   hasOffer: boolean
+}
+
+/** How many stays each filter option would show, given the filters chosen in the other groups. */
+export interface FilterCounts {
+  offer: number
+  trending: number
+  kind: Partial<Record<PropertyKind, number>>
+  city: Record<string, number>
+  amenity: Partial<Record<AmenityKey, number>>
+}
+
+export interface StayResults {
+  stays: StayCard[]
+  total: number
+  counts: FilterCounts
 }
 
 export interface StayRoom {

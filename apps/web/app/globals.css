@@ -182,6 +182,140 @@
   }
 }
 
+@utility filter-check {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid var(--color-leaf);
+  border-radius: 0.25rem;
+  background: var(--color-white);
+  &::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--color-marigold);
+    clip-path: polygon(14% 44%, 0 60%, 38% 96%, 100% 20%, 84% 6%, 37% 66%);
+    transform: scale(0);
+  }
+  &:checked {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+  }
+  &:checked::before {
+    transform: scale(1);
+  }
+  &:disabled {
+    border-color: var(--color-mist);
+    background: var(--color-mist);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms;
+    &::before {
+      transition: transform 350ms var(--ease-spring);
+    }
+  }
+}
+
+@utility filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-mist);
+  font-weight: 500;
+  &:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* Two range inputs share one track, so only their handles take the pointer. */
+@utility range-end {
+  position: absolute;
+  inset-inline: 0;
+  top: -1.25rem;
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    cursor: grab;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-white);
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+  &::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: grab;
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-white);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  &:focus-visible::-moz-range-thumb {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  @media (pointer: coarse) {
+    &::-webkit-slider-thumb {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    &::-moz-range-thumb {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+  }
+}
+
+@utility filter-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-mist) transparent;
+}
+
+.filter-sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: 92dvh;
+  max-height: none;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  &::backdrop {
+    background: rgb(11 39 29 / 0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+}
+html:has(.filter-sheet[open]) {
+  overflow: hidden;
+}
+
 /* Photos ease into place with the scroll. Browsers without scroll timelines show them still. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -222,6 +356,29 @@
 }
 ::view-transition-group(search-dock) {
   z-index: 10;
+}
+/* These stay above the results while those glide to their new places. */
+.list-header {
+  view-transition-name: list-header;
+}
+.filter-button {
+  view-transition-name: filter-button;
+}
+.filter-sheet[open] {
+  view-transition-name: filter-sheet;
+}
+::view-transition-group(list-header) {
+  z-index: 9;
+}
+::view-transition-group(filter-button) {
+  z-index: 11;
+}
+::view-transition-group(filter-sheet) {
+  z-index: 12;
+}
+/* Someone picking several filters in a row must not wait for the glide. */
+::view-transition {
+  pointer-events: none;
 }
 ::view-transition-group(.stay-photo) {
   animation-duration: 420ms;

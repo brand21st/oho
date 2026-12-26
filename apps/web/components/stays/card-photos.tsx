@@ -8,7 +8,10 @@ import { useEffect, useState } from 'react'
 import { fill, text } from '@/lib/text'
 import { useDragScroll } from '@/lib/use-drag-scroll'
 
+const WIDE_SIZES = '(min-width: 1280px) 350px, (min-width: 640px) 272px, 94vw'
 const SIZES = '(min-width: 1280px) 320px, (min-width: 1024px) 31vw, (min-width: 640px) 47vw, 94vw'
+
+const THUMBS = 5
 
 /**
  * Swipe, drag or use the arrows. The second photo loads once the card is on screen, so the first
@@ -19,8 +22,10 @@ export function CardPhotos(props: {
   name: string
   href: string
   eager: boolean
+  /** The results page: a strip of small photos beside the large one on wide screens. */
+  wide?: boolean
 }) {
-  const { photos, name, href, eager } = props
+  const { photos, name, href, eager, wide = false } = props
   const drag = useDragScroll<HTMLDivElement>({ paged: true })
   const { ref } = drag
   const [index, setIndex] = useState(0)
@@ -43,17 +48,17 @@ export function CardPhotos(props: {
     return () => seen.disconnect()
   }, [ref])
 
-  return (
+  const viewer = (
     // biome-ignore lint/a11y/noStaticElementInteractions: only decides when to load more photos
     <div
-      className="group relative"
+      className={`group relative ${wide ? 'h-full min-w-0 grow' : ''}`}
       onPointerEnter={loadAll}
       onTouchStart={loadAll}
       onFocus={loadAll}
     >
       <div
         {...drag}
-        className="scroll-row aspect-[4/3] rounded-md bg-mist select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
+        className={`scroll-row bg-mist ${wide ? 'aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-64' : 'aspect-[4/3] rounded-md'} select-none pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing`}
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget
           setIndex(Math.round(scrollLeft / clientWidth))
@@ -75,7 +80,7 @@ export function CardPhotos(props: {
                 src={photo.path}
                 alt={photo.alt}
                 fill
-                sizes={SIZES}
+                sizes={wide ? WIDE_SIZES : SIZES}
                 preload={n === 0 && eager}
                 className="photo-settle object-cover"
               />
@@ -110,6 +115,33 @@ export function CardPhotos(props: {
           </div>
         </>
       )}
+    </div>
+  )
+  if (!wide || photos.length < 2) return viewer
+  return (
+    <div className="flex h-full gap-0.5">
+      {viewer}
+      {/* A shortcut for the mouse; the arrows do the same from the keyboard. */}
+      <div className="grid w-20 shrink-0 auto-rows-fr gap-0.5 max-xl:hidden" aria-hidden="true">
+        {photos.slice(0, THUMBS).map((photo, n) => (
+          <button
+            key={photo.path}
+            type="button"
+            tabIndex={-1}
+            onPointerEnter={loadAll}
+            onClick={() => show(n)}
+            className="relative overflow-hidden bg-mist"
+          >
+            <Image
+              src={photo.path}
+              alt={photo.alt}
+              fill
+              sizes="80px"
+              className={`object-cover motion-safe:transition-opacity ${n === index ? '' : 'opacity-60 hover:opacity-100'}`}
+            />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

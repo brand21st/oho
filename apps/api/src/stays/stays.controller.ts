@@ -1,8 +1,15 @@
-import { MAX_SEARCH_GUESTS, PROPERTY_KINDS, STAY_CATEGORIES } from '@easybook/contracts'
+import {
+  AMENITIES,
+  MAX_SEARCH_GUESTS,
+  PROPERTY_KINDS,
+  STAY_CATEGORIES,
+  STAY_SORTS,
+} from '@easybook/contracts'
 import { Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { ZodPipe } from '../common/zod.pipe.js'
+import type { StayFilters } from './stay-filters.js'
 import { type StaySearch, StaysService } from './stays.service.js'
 
 const searchSchema = z.strictObject({
@@ -23,6 +30,39 @@ const searchSchema = z.strictObject({
 })
 const search = new ZodPipe<StaySearch>(searchSchema)
 
+/** `?kind=hotel&kind=resort`: one value arrives as text, several as a list. */
+const several = <T extends z.ZodType>(value: T) =>
+  z.preprocess(
+    (given) => (given === undefined ? [] : Array.isArray(given) ? given : [given]),
+    z.array(value).max(40),
+  )
+const flag = z
+  .literal('1')
+  .optional()
+  .transform((value) => value === '1')
+const rupees = z
+  .string()
+  .regex(/^\d{1,7}$/, 'Must be a whole number of rupees')
+  .transform((value) => Number(value) * 100)
+  .optional()
+const filterSchema = searchSchema.omit({ kind: true, category: true }).extend({
+  kind: several(z.enum(PROPERTY_KINDS)),
+  city: several(z.string().min(1).max(60)),
+  amenity: several(z.enum(AMENITIES)),
+  offer: flag,
+  trending: flag,
+  min: rupees,
+  max: rupees,
+  sort: z.enum(STAY_SORTS).default('recommended'),
+  page: z
+    .string()
+    .regex(/^[1-9]\d?$/, 'Must be a page number')
+    .transform(Number)
+    .default(1),
+})
+type FilterQuery = Pick<StaySearch, 'where' | 'guests'> & StayFilters & { page: number }
+const filters = new ZodPipe<FilterQuery>(filterSchema)
+
 @Controller('api/public/stays')
 export class StaysController {
   constructor(@Inject(StaysService) private readonly stays: StaysService) {}
@@ -36,6 +76,11 @@ export class StaysController {
   @Header('cache-control', 'no-store')
   prices(@Query(search) query: StaySearch) {
     return this.stays.prices(query)
+  }
+
+  @Get('search')
+  results(@Query(filters) query: FilterQuery) {
+    return this.stays.results(query, query.page)
   }
 
   @Get(':slug')

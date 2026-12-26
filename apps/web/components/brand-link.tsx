@@ -1,11 +1,12 @@
 import { BRAND } from '@easybook/contracts'
 import Link from 'next/link'
 
-export function BrandLink() {
+/** `short` leaves only the key tag on phones, where the search needs the room. */
+export function BrandLink({ short = false }: { short?: boolean }) {
   return (
     <Link
       href="/"
-      className="inline-flex min-h-11 items-center gap-2 font-display text-xl font-bold tracking-tight"
+      className="inline-flex min-h-11 min-w-8 items-center gap-2 font-display text-xl font-bold tracking-tight"
     >
       <svg viewBox="0 0 22 14" className="h-4 w-6 text-marigold" aria-hidden="true">
         <path
@@ -14,7 +15,7 @@ export function BrandLink() {
           fillRule="evenodd"
         />
       </svg>
-      {BRAND.name}
+      <span className={short ? 'max-sm:sr-only' : ''}>{BRAND.name}</span>
     </Link>
   )
 }

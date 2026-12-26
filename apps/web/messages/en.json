@@ -34,7 +34,10 @@
     "title": "Trending this week",
     "note": "The stays people looked at most in the last 7 days."
   },
-  "rows": { "back": "Back in {title}", "forward": "More in {title}" },
+  "rows": {
+    "back": "Back in {title}",
+    "forward": "More in {title}"
+  },
   "why": {
     "title": "Why book on EasyBook",
     "points": [
@@ -52,8 +55,13 @@
       }
     ]
   },
-  "places": { "title": "Where do you want to wake up?" },
-  "guestCount": { "one": "{count} guest", "other": "{count} guests" },
+  "places": {
+    "title": "Where do you want to wake up?"
+  },
+  "guestCount": {
+    "one": "{count} guest",
+    "other": "{count} guests"
+  },
   "kinds": {
     "label": "Type of stay",
     "all": "All",
@@ -71,18 +79,31 @@
     "heritage": "Heritage",
     "garden": "Gardens"
   },
-  "kindOne": { "hotel": "Hotel", "resort": "Resort", "homestay": "Homestay" },
+  "kindOne": {
+    "hotel": "Hotel",
+    "resort": "Resort",
+    "homestay": "Homestay"
+  },
   "results": {
     "heading": "Places to stay",
-    "headingWhere": "Stays matching “{where}”",
-    "one": "{count} stay",
-    "other": "{count} stays",
+    "headingWhere": "{count} stays matching “{where}”",
     "emptyTitle": "No stays match this search",
-    "emptyBody": "Try another place, fewer guests, or another category or type of stay.",
-    "clear": "Clear search",
+    "emptyBody": "Try another place, fewer guests, or take off a filter.",
+    "clear": "Clear search and filters",
     "errorTitle": "Stays could not be loaded",
     "errorBody": "The connection to our server failed. Your search is still in the address bar.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "headingWhereOne": "{count} stay matching “{where}”",
+    "headingIn": "{count} stays in {where}",
+    "headingInOne": "{count} stay in {where}",
+    "headingAll": "{count} stays in India",
+    "headingAllOne": "{count} stay in India",
+    "headingFailed": "Stays in India",
+    "more": "Show more stays",
+    "shown": "Showing {shown} of {count}",
+    "seeAll": "See all {count} stays",
+    "metaTitle": "Stays in India",
+    "metaTitleWhere": "Stays: {where}"
   },
   "card": {
     "place": "{kind} in {city}, {state}",
@@ -90,7 +111,10 @@
     "sleeps": "Sleeps up to {count}",
     "trending": "Trending",
     "previous": "Previous photo of {name}",
-    "next": "Next photo of {name}"
+    "next": "Next photo of {name}",
+    "rooms": "See rooms",
+    "roomsAt": "at {name}",
+    "more": "+{count} more"
   },
   "price": {
     "from": "From {price} + taxes",
@@ -100,7 +124,11 @@
     "offer": "Tonight’s offer",
     "percentOff": "{percent}% off tonight",
     "loading": "Loading price",
-    "failed": "Price not available"
+    "failed": "Price not available",
+    "fromShort": "From {price}",
+    "off": "{percent}% off",
+    "noteTonight": "Tonight, before taxes",
+    "noteFrom": "Lowest in the next 60 days, before taxes"
   },
   "stay": {
     "back": "All stays",
@@ -141,5 +169,35 @@
     "workspace": "Desk to work at",
     "power_backup": "Power backup",
     "heritage": "Heritage building"
+  },
+  "filters": {
+    "title": "Filters",
+    "titleCount": "Filters ({count})",
+    "clear": "Clear all",
+    "close": "Close filters",
+    "collections": "Collections",
+    "price": "Price per night",
+    "priceNote": "Before taxes. Tonight’s offer, or the lowest price in the next 60 days.",
+    "min": "Lowest price",
+    "max": "Highest price",
+    "range": "{min} to {max}",
+    "upTo": "Up to {max}",
+    "over": "{min} and above",
+    "places": "Popular places",
+    "all": "Show all {count}",
+    "fewer": "Show fewer",
+    "show": "Show {count} stays",
+    "showOne": "Show {count} stay",
+    "remove": "Remove {name}",
+    "offerOne": "{count} stay costs less tonight than it usually does",
+    "offerOther": "{count} stays cost less tonight than they usually do",
+    "offerShow": "See offers"
+  },
+  "sort": {
+    "label": "Sort by",
+    "recommended": "Recommended",
+    "popular": "Most viewed this week",
+    "price_low": "Price: low to high",
+    "price_high": "Price: high to low"
   }
 }

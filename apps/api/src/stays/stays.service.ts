@@ -5,11 +5,13 @@ import {
   isStaySlug,
   type PropertyKind,
   type RoomPrice,
+  STAYS_PER_PAGE,
   type StayCard,
   type StayCategory,
   type StayDetail,
   type StayPhoto,
   type StayPrice,
+  type StayResults,
   type StaySummary,
   type TonightOffer,
 } from '@easybook/contracts'
@@ -19,7 +21,10 @@ import { Inject, Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { CLOCK, type Clock } from '../common/clock.js'
 import { DB } from '../common/database.js'
+import { countOptions, matches, type StayFilters, sortStays } from './stay-filters.js'
 import { StaysCache } from './stays.cache.js'
+
+const LIST_LIMIT = 60 // for the home page; the results page has pages of its own
 
 export interface StaySearch {
   where?: string
@@ -45,8 +50,10 @@ interface PriceColumns {
   offer_paise: string | null
   usual_paise: string | null
 }
-interface SearchRow extends CardRow, PriceColumns {
+export interface SearchRow extends CardRow, PriceColumns {
   trending: boolean
+  /** In the last 7 days. */
+  views: number
 }
 interface DetailRow extends CardRow {
   description: string
@@ -71,11 +78,25 @@ export class StaysService {
   ) {}
 
   async list(search: StaySearch): Promise<StayCard[]> {
-    return (await this.search(search)).map((row) => ({
-      ...toSummary(row),
-      trending: row.trending,
-      hasOffer: row.offer_paise !== null,
-    }))
+    return (await this.search(search)).slice(0, LIST_LIMIT).map(toCard)
+  }
+
+  /** The results page: the first `page` pages of stays, and what every filter option would give. */
+  async results(
+    filters: StayFilters & Pick<StaySearch, 'where' | 'guests'>,
+    page: number,
+  ): Promise<StayResults> {
+    const { where, guests } = filters
+    const rows = await this.search({ where, guests })
+    const found = sortStays(
+      rows.filter((row) => matches(row, filters)),
+      filters.sort,
+    )
+    return {
+      stays: found.slice(0, page * STAYS_PER_PAGE).map(toCard),
+      total: found.length,
+      counts: countOptions(rows, filters),
+    }
   }
 
   async prices(search: StaySearch): Promise<StayPrice[]> {
@@ -164,6 +185,10 @@ function toPrices(row: PriceColumns): { fromPaise: number; tonight: TonightOffer
         ? null
         : { paise: Number(row.offer_paise), usualPaise: Number(row.usual_paise) },
   }
+}
+
+function toCard(row: SearchRow): StayCard {
+  return { ...toSummary(row), trending: row.trending, hasOffer: row.offer_paise !== null }
 }
 
 function toSummary(row: CardRow): StaySummary {

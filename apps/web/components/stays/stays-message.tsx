@@ -10,7 +10,7 @@ export function StaysEmpty() {
     <div className="py-16" role="status">
       <p className="font-display text-2xl font-semibold">{text.results.emptyTitle}</p>
       <p className="mt-2 max-w-[50ch] text-leaf">{text.results.emptyBody}</p>
-      <Link href="/" className={actionClass}>
+      <Link href="/stays" className={actionClass}>
         {text.results.clear}
       </Link>
     </div>

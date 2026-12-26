@@ -1,4 +1,9 @@
-import { STAY_CATEGORIES, type StayRoom, type StaySummary } from '@easybook/contracts'
+import {
+  type AmenityKey,
+  STAY_CATEGORIES,
+  type StayRoom,
+  type StaySummary,
+} from '@easybook/contracts'
 import { fill, text } from './text'
 
 /** "Resort in Coorg, Karnataka", or "Resort in Goa" where the place and state share a name. */
@@ -21,12 +26,16 @@ export function roomSleepsText({ maxAdults, maxChildren }: StayRoom): string {
   return fill(message, { adults: maxAdults, children: maxChildren })
 }
 
-/** The three amenities people choose a stay for, most telling first: "Sea view, Pool, Breakfast". */
+/** The amenities people choose a stay for come first. */
+export function rankAmenities(amenities: AmenityKey[]): AmenityKey[] {
+  const telling: AmenityKey[] = [...STAY_CATEGORIES, 'ayurveda', 'bonfire', 'kitchen', 'breakfast']
+  const rank = (amenity: AmenityKey) => telling.indexOf(amenity) + 1 || telling.length + 1
+  return amenities.toSorted((a, b) => rank(a) - rank(b))
+}
+
+/** The three most telling amenities: "Sea view, Pool, Breakfast". */
 export function highlightsText({ amenities }: Pick<StaySummary, 'amenities'>): string {
-  const telling: string[] = [...STAY_CATEGORIES, 'ayurveda', 'bonfire', 'kitchen', 'breakfast']
-  const rank = (amenity: string) => telling.indexOf(amenity) + 1 || telling.length + 1
-  return amenities
-    .toSorted((a, b) => rank(a) - rank(b))
+  return rankAmenities(amenities)
     .slice(0, 3)
     .map((amenity) => text.amenity[amenity])
     .join(', ')
