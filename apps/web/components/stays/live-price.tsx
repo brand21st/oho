@@ -38,14 +38,14 @@ export function PriceProvider(props: {
 
 export const usePrices = () => useContext(PricesContext)
 
-function usePrice(id: string): Price | 'loading' | undefined {
+export function usePrice(id: string): Price | 'loading' | undefined {
   const prices = useContext(PricesContext)
   if (typeof prices === 'string') return prices === 'loading' ? prices : undefined
   return prices.get(id)
 }
 
 /** The lower price and the usual one, for the chosen dates or for tonight. */
-function offerOf({ dated, tonight }: Price): TonightOffer | null {
+export function offerOf({ dated, tonight }: Price): TonightOffer | null {
   if (!dated) return tonight
   const { perNightPaise, usualPerNightPaise } = dated
   return usualPerNightPaise === null
@@ -54,7 +54,7 @@ function offerOf({ dated, tonight }: Price): TonightOffer | null {
 }
 
 /** Tonight's offer beside the usual price, or the lowest price of the next 60 days. */
-export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?: boolean }) {
+export function LivePrice({ id }: { id: string }) {
   const price = usePrice(id)
   if (price === 'loading') {
     return (
@@ -77,8 +77,7 @@ export function LivePrice({ id, sayTonight = false }: { id: string; sayTonight?:
   return (
     <span className="key-tag key-tag-hung gap-1.5">
       <span>
-        <span className={sayTonight ? '' : 'sr-only'}>{text.price.tonight} </span>
-        {formatPaise(tonight.paise)}
+        {text.price.tonight} {formatPaise(tonight.paise)}
       </span>
       <span className="sr-only">{text.price.usually}</span>
       <s className="price-struck font-medium">{formatPaise(tonight.usualPaise)}</s>
@@ -171,20 +170,5 @@ export function ListPrice(props: { id: string; hasOffer: boolean; dated: boolean
   )
 }
 
-const percentOff = ({ paise, usualPaise }: TonightOffer) =>
+export const percentOff = ({ paise, usualPaise }: TonightOffer) =>
   Math.floor(((usualPaise - paise) * 100) / usualPaise)
-
-/** Names the offer at once, then adds how much it saves when the prices arrive. */
-export function OfferBadge({ id }: { id: string }) {
-  const price = usePrice(id)
-  const tonight = typeof price === 'object' ? price.tonight : null
-  return (
-    <span className="photo-badge bg-ink text-paper">
-      {tonight
-        ? fill(text.price.percentOff, {
-            percent: percentOff(tonight),
-          })
-        : text.price.offer}
-    </span>
-  )
-}

@@ -17,7 +17,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const calendar = (page: Page) => page.getByRole('dialog', { name: /^When do you/ })
 
 async function openCalendar(page: Page) {
-  const summary = page.getByRole('button', { name: /^Anywhere/ })
+  const summary = page.getByRole('button', { name: /^(Anywhere|Start your search)/ })
   if (await summary.isVisible()) await summary.click()
   await page.getByRole('button', { name: /^Dates/ }).click()
 }

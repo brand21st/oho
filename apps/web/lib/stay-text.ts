@@ -32,11 +32,3 @@ export function rankAmenities(amenities: AmenityKey[]): AmenityKey[] {
   const rank = (amenity: AmenityKey) => telling.indexOf(amenity) + 1 || telling.length + 1
   return amenities.toSorted((a, b) => rank(a) - rank(b))
 }
-
-/** The three most telling amenities: "Sea view, Pool, Breakfast". */
-export function highlightsText({ amenities }: Pick<StaySummary, 'amenities'>): string {
-  return rankAmenities(amenities)
-    .slice(0, 3)
-    .map((amenity) => text.amenity[amenity])
-    .join(', ')
-}

@@ -1,17 +1,15 @@
 {
-  "meta": {
-    "title": "{brand}: hotels, resorts and homestays in India",
-    "description": "Find independent hotels, resorts and homestays across India.",
-    "stayTitle": "{name}, {city}"
-  },
   "demoLabel": "Notice",
   "demo": "Demo data: these places are made up for testing.",
   "skip": "Skip to stays",
   "home": {
     "heading": "Stay somewhere with a name, not a number.",
-    "intro": "Independent hotels, resorts and homestays across India, run by the people who own them.",
-    "stack": "Stays to look at first",
-    "stackNext": "Show the next stay"
+    "intro": "Independent hotels, resorts and homestays across India. No commission, so nothing is added to your price.",
+    "showing": "Showing {kind}",
+    "recent": "Recently viewed",
+    "weekend": "Free this weekend",
+    "weekendNote": "{dates}, for {guests} guests, before taxes.",
+    "area": "Stay in {name}"
   },
   "search": {
     "label": "Search stays",
@@ -25,7 +23,9 @@
     "anywhere": "Anywhere",
     "summary": "{where}, {guests}",
     "close": "Close search",
-    "summaryDates": "{where}, {dates}, {guests}"
+    "summaryDates": "{where}, {dates}, {guests}",
+    "suggested": "Places with stays",
+    "start": "Start your search"
   },
   "dates": {
     "label": "Dates",
@@ -84,25 +84,9 @@
     "back": "Back in {title}",
     "forward": "More in {title}"
   },
-  "why": {
-    "title": "Why book on EasyBook",
-    "points": [
-      {
-        "title": "No commission",
-        "body": "Owners pay EasyBook nothing per booking, so nothing is added to your price to cover it."
-      },
-      {
-        "title": "Every place is checked",
-        "body": "We look at each property before its page goes live."
-      },
-      {
-        "title": "You deal with the owner",
-        "body": "The people who run the place set the price, answer you and open the door."
-      }
-    ]
-  },
   "places": {
-    "title": "Where do you want to wake up?"
+    "one": "{count} stay",
+    "other": "{count} stays"
   },
   "guestCount": {
     "one": "{count} guest",
@@ -117,7 +101,6 @@
   },
   "categories": {
     "label": "Browse by category",
-    "all": "All",
     "sea_view": "Sea view",
     "mountain_view": "Hills",
     "water_view": "Waterside",
@@ -147,7 +130,6 @@
     "headingFailed": "Stays in India",
     "more": "Show more stays",
     "shown": "Showing {shown} of {count}",
-    "seeAll": "See all {count} stays",
     "metaTitle": "Stays in India",
     "metaTitleWhere": "Stays: {where}",
     "free": "With a free room {dates}, for {guests}.",
@@ -172,7 +154,6 @@
     "usually": "instead of",
     "taxes": "+ taxes",
     "offer": "Tonight’s offer",
-    "percentOff": "{percent}% off tonight",
     "loading": "Loading price",
     "failed": "Price not available",
     "fromShort": "From {price}",
@@ -185,7 +166,8 @@
     "noteStay": "{price} for {nights}, before taxes",
     "sold_out": "Not free on these dates",
     "min_nights": "Takes stays of {count} nights or more",
-    "too_many_guests": "Too small for your group"
+    "too_many_guests": "Too small for your group",
+    "total": "{price} for {nights}"
   },
   "stay": {
     "back": "All stays",
@@ -203,11 +185,6 @@
     "photosTitle": "Photos of {name}",
     "closePhotos": "Close photos",
     "roomsNoteDates": "Prices for your {nights}, shown per night before tax."
-  },
-  "notFound": {
-    "title": "This page is not here",
-    "body": "The link may be old, or the place may have stopped listing.",
-    "action": "See all stays"
   },
   "amenity": {
     "wifi": "Wi-Fi",
@@ -261,5 +238,24 @@
     "popular": "Most viewed this week",
     "price_low": "Price: low to high",
     "price_high": "Price: high to low"
+  },
+  "inspiration": {
+    "title": "Places to go next",
+    "popular": "All places"
+  },
+  "saved": {
+    "title": "Saved",
+    "count": "Saved ({count})",
+    "save": "Save {name}",
+    "action": "Save",
+    "done": "Saved",
+    "metaTitle": "Saved stays",
+    "note": "Kept in this browser only.",
+    "empty": "Nothing saved yet. Press the heart on a stay to keep it here while you decide.",
+    "browse": "Look at stays"
+  },
+  "nav": {
+    "label": "Main",
+    "explore": "Explore"
   }
 }

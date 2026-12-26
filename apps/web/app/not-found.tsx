@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { BrandLink } from '@/components/brand-link'
 import { actionClass } from '@/components/stays/stays-message'
-import { text } from '@/lib/text'
+import { serverText } from '@/lib/server-text'
 
 export default function NotFound() {
   return (
@@ -10,10 +10,10 @@ export default function NotFound() {
         <BrandLink />
       </header>
       <main className="px-4 py-20 sm:px-8">
-        <h1 className="text-4xl font-bold tracking-tight">{text.notFound.title}</h1>
-        <p className="mt-3 text-lg text-leaf">{text.notFound.body}</p>
+        <h1 className="text-4xl font-bold tracking-tight">{serverText.notFound.title}</h1>
+        <p className="mt-3 text-lg text-leaf">{serverText.notFound.body}</p>
         <Link href="/stays" className={actionClass}>
-          {text.notFound.action}
+          {serverText.notFound.action}
         </Link>
       </main>
     </>
