@@ -114,7 +114,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   where p.slug = p_slug and p.status = 'published'
     and exists (select from listing_units lu join units u on u.id = lu.unit_id
                 where lu.listing_id = l.id and u.active)
-  order by l.allocation_mode, 7, l.name
+  order by l.allocation_mode = 'all', 7, l.name
 $$;
 
 revoke execute on all functions in schema public from public;
