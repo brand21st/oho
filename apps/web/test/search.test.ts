@@ -15,6 +15,7 @@ test('ignores anything unusable', () => {
   }
   expect(parseSearch({ where: ['Goa', 'Coorg'] }).where).toBe('Goa')
   expect(parseSearch({ where: 'x'.repeat(200) }).where).toHaveLength(60)
+  expect(parseSearch({ where: '\0goa' }).where).toBe('goa')
   expect(searchQuery(empty)).toBe('')
 })
 

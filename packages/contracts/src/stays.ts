@@ -23,6 +23,9 @@ export type AmenityKey = (typeof AMENITIES)[number]
 
 export const MAX_SEARCH_GUESTS = 30
 
+/** Whether a page address can belong to a stay. "prices" is an address of its own in the API. */
+export const isStaySlug = (slug: string) => /^[a-z0-9-]{1,80}$/.test(slug) && slug !== 'prices'
+
 export interface StayPhoto {
   path: string
   alt: string

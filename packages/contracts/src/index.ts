@@ -4,6 +4,7 @@ export { can, type Permission, type Role } from './roles.js'
 export {
   AMENITIES,
   type AmenityKey,
+  isStaySlug,
   MAX_SEARCH_GUESTS,
   PROPERTY_KINDS,
   type PropertyKind,

@@ -3,7 +3,9 @@ alter table properties
   add column city text not null default '',
   add column state text not null default '',
   add column amenities text[] not null default '{}',
-  add column is_demo boolean not null default false;
+  add column is_demo boolean not null default false,
+  -- "prices" is an address of its own in the public API. Keep in step with isStaySlug.
+  add constraint properties_slug_check check (slug ~ '^[a-z0-9-]{1,80}$' and slug <> 'prices');
 
 create table property_photos (
   id uuid primary key default gen_random_uuid(),
@@ -38,7 +40,7 @@ alter table stay_index enable row level security;
 
 -- Lowest price of one listing over 60 nights: date price, then weekend, then base.
 create function listing_from_paise(p_listing_id uuid, p_today date) returns bigint
-language sql stable set search_path = pg_catalog, public as $$
+language sql stable set search_path = pg_catalog, public, pg_temp as $$
   select min(coalesce(
     o.amount_paise,
     case when extract(dow from d.night)::int = any (r.weekend_days) then r.weekend_paise end,
@@ -50,7 +52,7 @@ language sql stable set search_path = pg_catalog, public as $$
 $$;
 
 create function refresh_stay_index(p_today date) returns int
-language plpgsql security definer set search_path = pg_catalog, public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare total int;
 begin
   perform pg_advisory_xact_lock(hashtextextended('stay_index', 0)); -- one refresh at a time
@@ -69,7 +71,7 @@ begin
 end $$;
 
 create function stay_photos(p_property_id uuid) returns jsonb
-language sql stable set search_path = pg_catalog, public as $$
+language sql stable set search_path = pg_catalog, public, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'path', path, 'alt', alt, 'width', width, 'height', height) order by position), '[]')
   from property_photos where property_id = p_property_id
@@ -78,7 +80,7 @@ $$;
 create function public_stays(p_place text, p_guests int, p_kind text)
 returns table (slug text, name text, kind text, city text, state text, is_demo boolean,
   max_guests int, from_paise bigint, photos jsonb)
-language sql stable security definer set search_path = pg_catalog, public as $$
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select p.slug, p.name, p.kind, p.city, p.state, p.is_demo, i.max_guests, i.from_paise,
     stay_photos(p.id)
   from stay_index i join properties p on p.id = i.property_id
@@ -91,11 +93,17 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   limit 60
 $$;
 
+-- Which of these stays are still public. Saved search results are checked with this.
+create function still_public(p_slugs text[]) returns setof text
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select slug from properties where slug = any (p_slugs) and status = 'published'
+$$;
+
 create function public_stay(p_slug text)
 returns table (slug text, name text, kind text, city text, state text, is_demo boolean,
   max_guests int, photos jsonb, description text, amenities text[],
   check_in_time text, check_out_time text)
-language sql stable security definer set search_path = pg_catalog, public as $$
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select p.slug, p.name, p.kind, p.city, p.state, p.is_demo, i.max_guests, stay_photos(p.id),
     p.description, p.amenities, to_char(p.check_in_time, 'HH24:MI'), to_char(p.check_out_time, 'HH24:MI')
   from stay_index i join properties p on p.id = i.property_id
@@ -105,7 +113,7 @@ $$;
 create function public_stay_rooms(p_slug text, p_today date)
 returns table (listing_id uuid, name text, description text, whole_property boolean,
   max_adults int, max_children int, from_paise bigint)
-language sql stable security definer set search_path = pg_catalog, public as $$
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select l.id, l.name, l.description, l.allocation_mode = 'all', r.max_adults, r.max_children,
     listing_from_paise(l.id, p_today)
   from properties p
@@ -118,5 +126,6 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 $$;
 
 revoke execute on all functions in schema public from public;
-grant execute on function refresh_stay_index, public_stays, public_stay, public_stay_rooms
+grant execute on function refresh_stay_index, public_stays, still_public, public_stay,
+  public_stay_rooms
   to easybook_app;

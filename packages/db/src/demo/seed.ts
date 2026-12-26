@@ -16,7 +16,9 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 /** Demo data must never reach a real database. */
 export function assertSafeToSeed(databaseUrl: string, env: Record<string, string | undefined>) {
   if (env.NODE_ENV === 'production') throw new Error('Demo data cannot be added in production')
-  if (!LOCAL_HOSTS.includes(new URL(databaseUrl).hostname)) {
+  const { hostname, searchParams } = new URL(databaseUrl)
+  // The driver would connect to a `host` parameter instead of the host in front of it.
+  if (!LOCAL_HOSTS.includes(hostname) || searchParams.has('host')) {
     throw new Error('Demo data can only be added to a local database')
   }
 }

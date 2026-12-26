@@ -20,6 +20,16 @@ export async function startLocalDatabase(folder: string): Promise<() => Promise<
   if (!existsSync(join(folder, 'PG_VERSION'))) await pg.initialise()
   await pg.start()
 
+  try {
+    await prepareDatabase()
+  } catch (error) {
+    await pg.stop() // otherwise it keeps running and blocks the next start
+    throw error
+  }
+  return () => pg.stop()
+}
+
+async function prepareDatabase() {
   const admin = postgres(
     Object.assign(new URL(LOCAL_DB.ownerUrl), { pathname: '/postgres' }).href,
     {
@@ -35,5 +45,4 @@ export async function startLocalDatabase(folder: string): Promise<() => Promise<
   } finally {
     await admin.end()
   }
-  return () => pg.stop()
 }

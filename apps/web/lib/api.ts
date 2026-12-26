@@ -1,5 +1,5 @@
 import 'server-only'
-import type { StayCard, StayDetail } from '@easybook/contracts'
+import { isStaySlug, type StayCard, type StayDetail } from '@easybook/contracts'
 import { apiUrl } from './api-url'
 
 /** Reads from the API on the server. Null means the API answered "not found". */
@@ -16,5 +16,5 @@ async function read<T>(path: string): Promise<T | null> {
 export const getStays = async (query: string) =>
   (await read<StayCard[]>(`/api/public/stays${query}`)) ?? []
 
-export const getStay = (slug: string) =>
-  read<StayDetail>(`/api/public/stays/${encodeURIComponent(slug)}`)
+export const getStay = async (slug: string) =>
+  isStaySlug(slug) ? read<StayDetail>(`/api/public/stays/${slug}`) : null

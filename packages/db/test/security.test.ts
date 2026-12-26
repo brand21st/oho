@@ -160,11 +160,41 @@ test('a row cannot point at another tenants record', async () => {
 test('definer functions have a fixed search path and are closed to the public', async () => {
   const rows = await db.owner.execute<{ name: string; fixed: boolean; open: boolean }>(sql`
     select p.proname as name,
-      coalesce(p.proconfig::text like '%search_path%', false) as fixed,
+      coalesce(p.proconfig::text like '%search_path=%, pg_temp"%', false) as fixed,
       has_function_privilege('public', p.oid, 'execute') as open
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef`)
   expect(rows.length).toBeGreaterThanOrEqual(7)
   for (const row of rows) expect(row, row.name).toMatchObject({ fixed: true, open: false })
+})
+
+test('Supabase public API roles have no rights on any table or function', async () => {
+  const rows = await db.owner.execute<{ name: string }>(sql`
+    select role || ' ' || c.relname as name
+    from unnest(array['anon', 'authenticated']) role, pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and has_table_privilege(role, c.oid, 'select, insert, update, delete, truncate')
+    union all
+    select role || ' ' || p.proname
+    from unnest(array['anon', 'authenticated']) role, pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege(role, p.oid, 'execute')`)
+  expect(rows.map((row) => row.name)).toEqual([])
+})
+
+test('every table has row-level security', async () => {
+  const rows = await db.owner.execute<{ name: string }>(sql`
+    select relname as name from pg_class
+    where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)
+  expect(rows.map((row) => row.name)).toEqual([])
+  await expect(db.app.execute(sql`select * from tax_slabs`)).resolves.toBeDefined()
+})
+
+test('a page address cannot use a reserved or unusable name', async () => {
+  for (const slug of ['prices', 'Has Space', '']) {
+    const rename = db.owner.execute(
+      sql`update properties set slug = ${slug} where id = ${rowsA.property}`,
+    )
+    expect(await errorCode(rename), slug).toBe('23514')
+  }
 })
 
 test('only published properties resolve by slug', async () => {

@@ -91,6 +91,8 @@ test('refuses to seed anything that is not a local development database', () => 
   expect(() => assertSafeToSeed(local, {})).not.toThrow()
   expect(() => assertSafeToSeed(local, { NODE_ENV: 'production' })).toThrow(/production/)
   expect(() => assertSafeToSeed('postgres://u:p@db.supabase.co:5432/postgres', {})).toThrow(/local/)
+  // The driver connects to this parameter, not to the host in front of it.
+  expect(() => assertSafeToSeed(`${local}?host=db.supabase.co`, {})).toThrow(/local/)
 })
 
 test('every homestay has a whole-home listing that shares all its rooms', async () => {

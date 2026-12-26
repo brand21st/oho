@@ -46,6 +46,7 @@ export default async function setup(): Promise<() => Promise<void>> {
   const admin = postgres(server, { max: 1, onnotice: () => {} })
   try {
     await admin.unsafe(`create database ${template}`)
+    await addSupabaseDefaults(templateUrl)
     await migrate(templateUrl)
     await admin.unsafe(`alter role easybook_app password '${APP_TEST_PASSWORD}'`)
   } catch (error) {
@@ -57,6 +58,24 @@ export default async function setup(): Promise<() => Promise<void>> {
   process.env[SERVER_ENV] = server
   process.env[TEMPLATE_ENV] = template
   return stop
+}
+
+/** Supabase gives its public API roles rights on everything new, so tests start the same way. */
+async function addSupabaseDefaults(url: string) {
+  const client = postgres(url, { max: 1, onnotice: () => {} })
+  try {
+    for (const role of ['anon', 'authenticated']) {
+      const found = await client`select from pg_roles where rolname = ${role}`
+      if (found.length === 0) await client.unsafe(`create role ${role} nologin`)
+      for (const kind of ['tables', 'functions', 'sequences']) {
+        await client.unsafe(
+          `alter default privileges in schema public grant all on ${kind} to ${role}`,
+        )
+      }
+    }
+  } finally {
+    await client.end()
+  }
 }
 
 function freePort(): Promise<number> {

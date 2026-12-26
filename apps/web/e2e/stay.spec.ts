@@ -41,9 +41,22 @@ test('the photo viewer opens and closes by keyboard', async ({ page }) => {
 })
 
 test('an unknown stay is a 404 page', async ({ page }) => {
+  expect((await page.goto('/stays/prices'))?.status()).toBe(404) // also an API address
   const response = await page.goto('/stays/nowhere')
   expect(response?.status()).toBe(404)
   await expect(page.getByText('This page is not here')).toBeVisible()
   await page.getByRole('link', { name: 'See all stays' }).click()
   await expect(page.getByRole('article')).toHaveCount(24)
+})
+
+test('Try again opens the stay once the API is back', async ({ page }) => {
+  const path = '/stays/the-blue-house-wayanad'
+  await page.goto(`http://127.0.0.1:3101${path}`)
+  await expect(page.getByText('Stays could not be loaded')).toBeVisible()
+  // The same website build, but with a working API.
+  await page.route(`**${path}?*`, (route) =>
+    route.continue({ url: route.request().url().replace(':3101', ':3100') }),
+  )
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Blue House')
 })

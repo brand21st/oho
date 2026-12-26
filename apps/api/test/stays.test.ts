@@ -43,14 +43,19 @@ test('guests hides places whose largest listing is too small', async () => {
   expect(large.every((s) => s.maxGuests >= 5)).toBe(true)
 })
 
-test.each(['guests=0', 'guests=abc', 'guests=1.5', 'guests=31', 'kind=castle', 'where=a&where=b'])(
-  'refuses %s',
-  async (query) => {
-    const { status, body } = await app.get(`/api/public/stays?${query}`)
-    expect(status).toBe(422)
-    expect(body.error.code).toBe('VALIDATION_FAILED')
-  },
-)
+test.each([
+  'guests=0',
+  'guests=abc',
+  'guests=1.5',
+  'guests=31',
+  'kind=castle',
+  'where=a&where=b',
+  'where=%00',
+])('refuses %s', async (query) => {
+  const { status, body } = await app.get(`/api/public/stays?${query}`)
+  expect(status).toBe(422)
+  expect(body.error.code).toBe('VALIDATION_FAILED')
+})
 
 test('listing answers contain no price, tenant or owner', async () => {
   const cards = await list()
@@ -88,7 +93,14 @@ test('unknown and unpublished places are not found', async () => {
   await app.db.owner.execute(
     sql`update properties set status = 'suspended' where slug = 'blue-door-kochi'`,
   )
-  for (const path of ['nowhere', 'nowhere/prices', 'blue-door-kochi', 'blue-door-kochi/prices']) {
+  for (const path of [
+    'nowhere',
+    'nowhere/prices',
+    '%00',
+    '%00/prices',
+    'blue-door-kochi',
+    'blue-door-kochi/prices',
+  ]) {
     const { status, body } = await app.get(`/api/public/stays/${path}`)
     expect(status, path).toBe(404)
     expect(body.error.code).toBe('NOT_FOUND')
@@ -97,6 +109,22 @@ test('unknown and unpublished places are not found', async () => {
   await app.db.owner.execute(
     sql`update properties set status = 'published' where slug = 'blue-door-kochi'`,
   )
+})
+
+test('suspending a place hides it at once, even from saved results', async () => {
+  const setStatus = (status: string) =>
+    app.db.owner.execute(
+      sql`update properties set status = ${status} where slug = 'the-blue-house-wayanad'`,
+    )
+  const query = '?where=blue%20house'
+  expect(await list(query)).toHaveLength(1)
+  await setStatus('suspended')
+  try {
+    expect(await list(query)).toEqual([])
+    expect((await app.get(`/api/public/stays/prices${query}`)).body).toEqual([])
+  } finally {
+    await setStatus('published')
+  }
 })
 
 test('still answers when Redis is down', async () => {

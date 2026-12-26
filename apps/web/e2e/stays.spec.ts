@@ -129,3 +129,15 @@ test('says so when the API is down, and offers a retry', async ({ page }) => {
   await expect(page.getByText('Stays could not be loaded')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
+
+test('the phone search opens and closes without losing focus', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'wider screens always show the form')
+  await page.goto('/')
+  const summary = page.getByRole('button', { name: /^Anywhere/ })
+  await expect(summary).toHaveAttribute('aria-expanded', 'false')
+  await summary.click()
+  await expect(page.getByLabel('Where to?')).toBeFocused()
+  await page.getByRole('button', { name: 'Close search' }).click()
+  await expect(page.getByLabel('Where to?')).toBeHidden()
+  await expect(summary).toBeFocused()
+})

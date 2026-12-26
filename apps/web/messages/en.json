@@ -22,7 +22,7 @@
     "searching": "Searching",
     "anywhere": "Anywhere",
     "summary": "{where}, {guests}",
-    "close": "Close"
+    "close": "Close search"
   },
   "guestCount": { "one": "{count} guest", "other": "{count} guests" },
   "kinds": {

@@ -1,6 +1,7 @@
 import {
   type AmenityKey,
   AppError,
+  isStaySlug,
   type PropertyKind,
   type RoomPrice,
   type StayCard,
@@ -71,6 +72,7 @@ export class StaysService {
   }
 
   async detail(slug: string): Promise<StayDetail> {
+    if (!isStaySlug(slug)) throw notFound()
     const [rows, rooms] = await Promise.all([
       this.db.execute<DetailRow>(sql`select * from public_stay(${slug})`),
       this.rooms(slug),
@@ -95,6 +97,7 @@ export class StaysService {
   }
 
   async roomPrices(slug: string): Promise<RoomPrice[]> {
+    if (!isStaySlug(slug)) throw notFound()
     const rooms = await this.rooms(slug)
     if (rooms.length === 0) throw notFound()
     return rooms.map((room) => ({
@@ -103,13 +106,21 @@ export class StaysService {
     }))
   }
 
-  private search({ where, guests, kind }: StaySearch): Promise<SearchRow[]> {
+  private async search({ where, guests, kind }: StaySearch): Promise<SearchRow[]> {
     const place = where?.toLowerCase() || null
-    return this.cache.getOrLoad(JSON.stringify([place, guests ?? 1, kind ?? null]), async () => [
+    const key = JSON.stringify([place, guests ?? 1, kind ?? null])
+    const rows = await this.cache.getOrLoad(key, async () => [
       ...(await this.db.execute<SearchRow>(
         sql`select * from public_stays(${place}, ${guests ?? 1}, ${kind ?? null})`,
       )),
     ])
+    // Saved results can be minutes old, and a suspended place must disappear at once.
+    const slugs = sql.param(rows.map((row) => row.slug))
+    const open = await this.db.execute<{ slug: string }>(
+      sql`select still_public(${slugs}::text[]) as slug`,
+    )
+    const isOpen = new Set(open.map((row) => row.slug))
+    return rows.filter((row) => isOpen.has(row.slug))
   }
 
   private async rooms(slug: string): Promise<RoomRow[]> {

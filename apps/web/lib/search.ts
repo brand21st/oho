@@ -10,7 +10,7 @@ export interface Search {
 export function parseSearch(params: Record<string, string | string[] | undefined>): Search {
   const one = (name: string) => {
     const value = params[name]
-    return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
+    return (Array.isArray(value) ? value[0] : value)?.replaceAll('\0', '').trim() ?? ''
   }
   const guests = /^\d{1,3}$/.test(one('guests')) ? Number(one('guests')) : 0
   return {

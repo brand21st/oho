@@ -5,7 +5,12 @@ import { ZodPipe } from '../common/zod.pipe.js'
 import { type StaySearch, StaysService } from './stays.service.js'
 
 const searchSchema = z.strictObject({
-  where: z.string().trim().max(60).optional(),
+  where: z
+    .string()
+    .trim()
+    .max(60)
+    .refine((text) => !text.includes('\0'), 'Contains an unusable character')
+    .optional(),
   guests: z
     .string()
     .regex(/^\d{1,3}$/, 'Must be a whole number')

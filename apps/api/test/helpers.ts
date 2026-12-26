@@ -29,6 +29,7 @@ export async function startTestApp(options: { redisUrl?: string } = {}): Promise
     redisUrl: options.redisUrl ?? REDIS_URL,
     redisPrefix: `easybook-test-${randomUUID()}`,
     port: 0,
+    host: '127.0.0.1',
   }
   const api = await createApi(config, { clock: { now: () => NOW }, logger: false })
   await api.init()

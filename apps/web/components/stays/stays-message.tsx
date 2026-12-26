@@ -17,12 +17,12 @@ export function StaysEmpty() {
   )
 }
 
-export function StaysError() {
+export function StaysError({ retry }: { retry?: () => void }) {
   return (
     <div className="py-16" role="alert">
       <p className="font-display text-2xl font-semibold">{text.results.errorTitle}</p>
       <p className="mt-2 max-w-[50ch] text-leaf">{text.results.errorBody}</p>
-      <RetryButton className={actionClass} />
+      <RetryButton retry={retry} className={actionClass} />
     </div>
   )
 }
