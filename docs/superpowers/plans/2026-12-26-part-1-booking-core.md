@@ -353,6 +353,7 @@ The bearer token is a Supabase JWT, checked with `jose` against `SUPABASE_JWKS_U
 
 - [ ] **Step 1: Write the failing tests.**
   - No token, expired token and wrong issuer each return 401 `UNAUTHENTICATED`.
+  - A correctly signed token that contains a `client_id` claim returns 401 `UNAUTHENTICATED`. Such tokens belong to connected apps, not to people signed in to EasyBook.
   - A new user creates a tenant and becomes its owner.
   - Another tenant's property ID returns 404, not 403.
   - A manager limited to property P1 gets 404 for P2 and does not see it in the list.
