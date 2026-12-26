@@ -1,0 +1,70 @@
+export const PROPERTY_KINDS = ['hotel', 'resort', 'homestay'] as const
+export type PropertyKind = (typeof PROPERTY_KINDS)[number]
+
+export const AMENITIES = [
+  'wifi',
+  'breakfast',
+  'pool',
+  'air_conditioning',
+  'hot_water',
+  'parking',
+  'restaurant',
+  'kitchen',
+  'garden',
+  'mountain_view',
+  'sea_view',
+  'water_view',
+  'bonfire',
+  'ayurveda',
+  'workspace',
+  'power_backup',
+] as const
+export type AmenityKey = (typeof AMENITIES)[number]
+
+export const MAX_SEARCH_GUESTS = 30
+
+export interface StayPhoto {
+  path: string
+  alt: string
+  width: number
+  height: number
+}
+
+export interface StayCard {
+  slug: string
+  name: string
+  kind: PropertyKind
+  city: string
+  state: string
+  maxGuests: number
+  photos: StayPhoto[]
+  isDemo: boolean
+}
+
+export interface StayRoom {
+  listingId: string
+  name: string
+  description: string
+  wholeProperty: boolean
+  maxAdults: number
+  maxChildren: number
+}
+
+export interface StayDetail extends StayCard {
+  description: string
+  amenities: AmenityKey[]
+  checkInTime: string
+  checkOutTime: string
+  rooms: StayRoom[]
+}
+
+/** Lowest nightly price in the next 60 days, before tax. */
+export interface StayPrice {
+  slug: string
+  fromPaise: number
+}
+
+export interface RoomPrice {
+  listingId: string
+  fromPaise: number
+}

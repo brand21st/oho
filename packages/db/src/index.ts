@@ -1,3 +1,5 @@
 export { createDb, type Db, lockProperty, type Tx, withTenant } from './client.js'
+export { assertSafeToSeed, seedDemo } from './demo/seed.js'
+export { LOCAL_DB } from './local.js'
 export { migrate } from './migrate.js'
 export * as schema from './schema.js'

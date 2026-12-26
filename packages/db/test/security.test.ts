@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { withTenant } from '../src/index.ts'
-import { createTestDb, type TestDb } from '../src/testing/index.ts'
+import { withTenant } from '../src/index.js'
+import { createTestDb, type TestDb } from '../src/testing/index.js'
 
 let db: TestDb
 let tenantTables: string[]
