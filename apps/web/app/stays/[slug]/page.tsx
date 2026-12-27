@@ -2,7 +2,7 @@ import { indiaToday } from '@easybook/domain'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
+import { cache, Suspense } from 'react'
 import { BrandLink } from '@/components/brand-link'
 import { DemoStrip } from '@/components/demo-strip'
 import { SavedLink } from '@/components/home/saved-link'
@@ -14,6 +14,8 @@ import { RoomRate } from '@/components/stays/live-price'
 import { RememberStay } from '@/components/stays/remember-stay'
 import { RoomDates } from '@/components/stays/room-dates'
 import { SaveButton } from '@/components/stays/save-button'
+import { SimilarStays } from '@/components/stays/similar-stays'
+import { TownPlaces } from '@/components/stays/town-places'
 import { getStay } from '@/lib/api'
 import { parseSearch, photosPath, searchDates, staysPath } from '@/lib/search'
 import { serverText } from '@/lib/server-text'
@@ -121,7 +123,12 @@ export default async function StayPage({ params, searchParams }: Props) {
           <p className="mt-2">
             {fill(text.stay.times, { checkIn: stay.checkInTime, checkOut: stay.checkOutTime })}
           </p>
+          <TownPlaces city={city} state={state} titleClass={titleClass} />
         </RoomDates>
+        {/* Sent once it is ready, so opening the stay never waits for it. */}
+        <Suspense fallback={null}>
+          <SimilarStays slug={slug} plan={{ guests, checkIn, checkOut }} />
+        </Suspense>
       </main>
       <SiteFooter today={today} />
     </>

@@ -2,10 +2,16 @@ import 'reflect-metadata'
 import { type DynamicModule, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
+import { createRemoteJWKSet } from 'jose'
 import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
+import { KEY_SET } from './common/tokens.js'
 import { type AppOptions, CoreModule } from './core.module.js'
+import { AuthGuard } from './identity/auth.guard.js'
+import { TenantsController } from './identity/tenants.controller.js'
+import { PropertiesController } from './properties/properties.controller.js'
+import { PropertiesService } from './properties/properties.service.js'
 import { StaysController } from './stays/stays.controller.js'
 import { StaysService } from './stays/stays.service.js'
 
@@ -15,8 +21,16 @@ class ApiModule {
     return {
       module: ApiModule,
       imports: [CoreModule.register(config, options)],
-      controllers: [HealthController, StaysController],
-      providers: [StaysService],
+      controllers: [HealthController, StaysController, TenantsController, PropertiesController],
+      providers: [
+        {
+          provide: KEY_SET,
+          useFactory: () => options.keySet ?? createRemoteJWKSet(new URL(config.supabaseJwksUrl)),
+        },
+        AuthGuard,
+        StaysService,
+        PropertiesService,
+      ],
     }
   }
 }
