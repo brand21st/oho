@@ -88,12 +88,20 @@ export const propertyPhotos = pgTable('property_photos', {
   id: id(),
   tenantId: tenantId(),
   propertyId: uuid('property_id').notNull(),
-  path: text('path').notNull(),
+  path: text('path'),
   alt: text('alt').notNull(),
-  width: integer('width').notNull(),
-  height: integer('height').notNull(),
+  width: integer('width'),
+  height: integer('height'),
   position: integer('position').notNull(),
   spaceId: uuid('space_id'),
+  status: text('status', { enum: ['uploading', 'processing', 'ready', 'failed'] })
+    .notNull()
+    .default('ready'),
+  /** 0 to 4 for the photos shown first. */
+  mainPosition: integer('main_position'),
+  /** Where the original waits in storage until it has been prepared. */
+  uploadKey: text('upload_key'),
+  failure: text('failure', { enum: ['unreadable', 'too_large'] }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
