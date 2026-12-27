@@ -10,6 +10,7 @@ import { StaffBookingsService } from './bookings/staff-bookings.service.js'
 import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
+import { addRateLimits } from './common/rate-limit.js'
 import { KEY_SET } from './common/tokens.js'
 import { type AppOptions, CoreModule } from './core.module.js'
 import { EventStreams } from './events/event-streams.js'
@@ -64,6 +65,7 @@ export async function createApi(
     new FastifyAdapter({ trustProxy: 'loopback, uniquelocal' }),
     { logger: options.logger },
   )
+  await addRateLimits(api)
   api.useGlobalFilters(new ErrorFilter())
   api.enableShutdownHooks()
   return api

@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "e2e-server": "tsx --conditions=@easybook/source test/e2e-server.ts",
+    "bench": "tsx --conditions=@easybook/source scripts/bench.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check --error-on-warnings ."
   },

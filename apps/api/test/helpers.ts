@@ -63,7 +63,7 @@ let lastAddress = 0
 
 /** An API with demo stays, unless `demo` is false. Each test app has its own database and Redis prefix. */
 export async function startTestApp(
-  options: { redisUrl?: string; now?: Date; demo?: boolean } = {},
+  options: { redisUrl?: string; now?: Date; demo?: boolean; logger?: AppOptions['logger'] } = {},
 ): Promise<TestApp> {
   let now = options.now ?? NOW
   const today = indiaToday(now)
@@ -80,7 +80,11 @@ export async function startTestApp(
     port: 0,
     host: '127.0.0.1',
   }
-  const appOptions: AppOptions = { clock: { now: () => now }, logger: false, keySet }
+  const appOptions: AppOptions = {
+    clock: { now: () => now },
+    logger: options.logger ?? false,
+    keySet,
+  }
   const api = await createApi(config, appOptions)
   await api.init()
   await api.getHttpAdapter().getInstance().ready()

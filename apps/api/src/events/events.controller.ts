@@ -7,6 +7,7 @@ import { AvailabilityService } from '../availability/availability.service.js'
 import { HoldService } from '../bookings/hold.service.js'
 import { propertyOf } from '../bookings/lifecycle.service.js'
 import { DB } from '../common/database.js'
+import { LimitPerMinute } from '../common/rate-limit.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { type Actor, assertPropertyAccess, notFound } from '../identity/actor.js'
 import { CurrentActor, RequirePermission } from '../identity/auth.guard.js'
@@ -40,6 +41,7 @@ export class EventsController {
 
   /** Says which nights to look at again, and nothing about who booked them. */
   @Get('public/properties/:slug/events')
+  @LimitPerMinute(60)
   async visitors(@Param('slug') slug: string, @Res() reply: FastifyReply) {
     const propertyId = await this.availability.published(slug, async (_, { id }) => id)
     await this.streams.start(reply, {
@@ -50,6 +52,7 @@ export class EventsController {
   }
 
   @Get('public/bookings/:token/events')
+  @LimitPerMinute(60)
   async guest(@Param('token') token: string, @Res() reply: FastifyReply) {
     const { tenantId, bookingId } = await this.holds.resolveToken(token)
     const propertyId = await withTenant(this.db, tenantId, (tx) => propertyOf(tx, bookingId))

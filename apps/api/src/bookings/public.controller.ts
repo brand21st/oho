@@ -7,6 +7,7 @@ import {
 } from '@easybook/contracts/schemas'
 import { Body, Controller, Get, Header, Headers, Inject, Param, Post, Query } from '@nestjs/common'
 import { AvailabilityService } from '../availability/availability.service.js'
+import { LimitPerMinute } from '../common/rate-limit.js'
 import { ZodPipe } from '../common/zod.pipe.js'
 import { HoldService } from './hold.service.js'
 import { LifecycleService } from './lifecycle.service.js'
@@ -27,6 +28,7 @@ export class PublicBookingsController {
   }
 
   @Get('properties/:slug/availability')
+  @LimitPerMinute(120)
   @Header('cache-control', 'no-store')
   search(
     @Param('slug') slug: string,
@@ -36,6 +38,7 @@ export class PublicBookingsController {
   }
 
   @Post('properties/:slug/bookings')
+  @LimitPerMinute(10)
   @Header('cache-control', 'no-store')
   create(
     @Param('slug') slug: string,

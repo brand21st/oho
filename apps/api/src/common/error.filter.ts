@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
+import { describeError } from './describe-error.js'
 
 /** Every error leaves the API as `{ error: { code, message, details? } }`. */
 @Catch()
@@ -31,7 +32,7 @@ export class ErrorFilter implements ExceptionFilter {
     if (status && status >= 400 && status < 500) {
       return new AppError('VALIDATION_FAILED', 'The request could not be read')
     }
-    this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error))
+    this.logger.error(describeError(error))
     return new AppError('INTERNAL', 'Something went wrong')
   }
 }
