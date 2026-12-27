@@ -1,6 +1,6 @@
 # Owner photo screen
 
-Status: waiting for approval. Second half of `2026-12-27-photo-tour-design.md`; the guest page is built.
+Status: approved by the client on 28 December 2026. Second half of `2026-12-27-photo-tour-design.md`; the guest page is built.
 
 **[client]** = the client asked for this. **[call]** = chosen by the designer and can be changed.
 

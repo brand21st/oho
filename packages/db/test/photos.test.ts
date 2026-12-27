@@ -104,3 +104,21 @@ test('refuses rows that make no sense', async () => {
   await db.owner.execute(sql`update property_photos set main_position = 0 where path = 'a2'`)
   expect(await set(sql`main_position = 0`), 'one photo for each main place').toBe('23505')
 })
+
+test('uploads that never finished are cleared, whoever they belong to', async () => {
+  const pending = (path: string, hours: number) =>
+    db.owner.execute(sql`update property_photos set status = 'uploading', upload_key = ${path},
+      updated_at = now() - make_interval(hours => ${hours}) where path = ${path}`)
+  await pending('a1', 25)
+  await pending('a2', 23)
+  await db.owner.execute(sql`update property_photos set updated_at = now() - interval '9 days'
+    where path in ('b1', 'u1')`)
+  const rows = await db.app.execute<{ key: string }>(
+    sql`select clear_stale_uploads(now() - interval '24 hours') as key`,
+  )
+  expect(rows.map((row) => row.key)).toEqual(['a1'])
+  const left = await db.owner.execute<{ path: string }>(
+    sql`select path from property_photos order by position`,
+  )
+  expect(left.map((row) => row.path)).toEqual(['a2', 'b1', 'u1'])
+})

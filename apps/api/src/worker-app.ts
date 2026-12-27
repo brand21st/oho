@@ -5,6 +5,8 @@ import { NestFactory } from '@nestjs/core'
 import type { ApiConfig } from './common/config.js'
 import { queueConnection } from './common/redis.js'
 import { type AppOptions, CoreModule } from './core.module.js'
+import { PhotoProcessor } from './photos/photo.processor.js'
+import { photosQueue } from './photos/photos.queue.js'
 import { StaysProcessor } from './stays/stays.processor.js'
 import { STAYS_QUEUE } from './stays/stays.queue.js'
 
@@ -20,8 +22,9 @@ class WorkerModule {
           prefix: config.redisPrefix,
         }),
         BullModule.registerQueue({ name: STAYS_QUEUE }),
+        photosQueue(options.photoRetryMs),
       ],
-      providers: [StaysProcessor],
+      providers: [StaysProcessor, PhotoProcessor],
     }
   }
 }

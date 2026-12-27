@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { seedDemo } from '@easybook/db'
 import { createTestDb, type TestDb } from '@easybook/db/testing'
 import { indiaToday } from '@easybook/domain'
@@ -61,13 +64,14 @@ let lastAddress = 0
 
 /** An API with demo stays, unless `demo` is false. Each test app has its own database and Redis prefix. */
 export async function startTestApp(
-  options: { redisUrl?: string; now?: Date; demo?: boolean } = {},
+  options: { redisUrl?: string; now?: Date; demo?: boolean; port?: number } = {},
 ): Promise<TestApp> {
   let now = options.now ?? NOW
   const today = indiaToday(now)
   const db = await createTestDb()
   if (options.demo !== false) await seedDemo(db.owner, today)
   await db.app.execute(sql`select refresh_stay_index(${today})`)
+  const folder = await mkdtemp(join(tmpdir(), 'easybook-photos-'))
   const config: ApiConfig = {
     databaseUrl: db.appUrl,
     redisUrl: options.redisUrl ?? REDIS_URL,
@@ -75,6 +79,12 @@ export async function startTestApp(
     supabaseJwksUrl: 'http://127.0.0.1:9/jwks',
     supabaseIssuer: ISSUER,
     bookingTokenSecret: 'test-secret-for-booking-links-only',
+    photoStore: {
+      kind: 'local',
+      folder,
+      secret: 'test-secret-for-uploads',
+      url: `http://127.0.0.1:${options.port ?? 4000}`,
+    },
     port: 0,
     host: '127.0.0.1',
   }
@@ -118,6 +128,7 @@ export async function startTestApp(
     async close() {
       await api.close()
       await db.close()
+      await rm(folder, { recursive: true, force: true })
       if (!options.redisUrl) await deleteKeys(config.redisPrefix)
     },
   }

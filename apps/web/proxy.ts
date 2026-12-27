@@ -1,8 +1,16 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { apiUrl } from './lib/api-url'
+import { apiUrl, mediaUrl } from './lib/api-url'
 
-/** Sends browser calls for `/api/*` to the API. Read at run time, so one build fits every server. */
+/**
+ * Sends browser calls for `/api/*` to the API, and `/media/*` to where photos are kept.
+ * Read at run time, so one build fits every server.
+ */
 export function proxy(request: NextRequest) {
-  return NextResponse.rewrite(new URL(request.nextUrl.pathname + request.nextUrl.search, apiUrl()))
+  const { pathname, search } = request.nextUrl
+  return NextResponse.rewrite(
+    pathname.startsWith('/media/')
+      ? mediaUrl() + pathname.slice('/media'.length)
+      : new URL(pathname + search, apiUrl()),
+  )
 }
-export const config = { matcher: '/api/:path*' }
+export const config = { matcher: ['/api/:path*', '/media/:path*'] }

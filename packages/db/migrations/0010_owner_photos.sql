@@ -59,3 +59,12 @@ language sql stable security definer set search_path = pg_catalog, public, pg_te
   group by s.id
   order by s.position
 $$;
+
+-- Every business has unfinished uploads, and the daily clean-up belongs to none of them.
+create function clear_stale_uploads(p_before timestamptz) returns setof text
+language sql security definer set search_path = pg_catalog, public, pg_temp as $$
+  delete from property_photos where status = 'uploading' and updated_at < p_before
+  returning upload_key
+$$;
+revoke execute on function clear_stale_uploads from public;
+grant execute on function clear_stale_uploads to easybook_app;

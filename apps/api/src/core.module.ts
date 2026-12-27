@@ -5,6 +5,7 @@ import type { ApiConfig } from './common/config.js'
 import { DatabaseShutdown, DB, databaseProvider } from './common/database.js'
 import { createCacheRedis } from './common/redis.js'
 import { CACHE_REDIS, CONFIG } from './common/tokens.js'
+import { createObjectStore, OBJECT_STORE } from './photos/object-store.js'
 import { StaysCache } from './stays/stays.cache.js'
 
 export interface AppOptions {
@@ -12,6 +13,8 @@ export interface AppOptions {
   logger?: false | LoggerService
   /** The keys that sign logins, when they are not read from Supabase. */
   keySet?: JWTVerifyGetKey
+  /** The first wait before a photo is tried again. */
+  photoRetryMs?: number
 }
 
 /** Connections shared by the API and the worker. */
@@ -31,8 +34,13 @@ export class CoreModule {
           useFactory: () => createCacheRedis(config.redisUrl, config.redisPrefix),
         },
         StaysCache,
+        {
+          provide: OBJECT_STORE,
+          inject: [CLOCK],
+          useFactory: (clock: Clock) => createObjectStore(config.photoStore, clock),
+        },
       ],
-      exports: [CONFIG, DB, CLOCK, CACHE_REDIS, StaysCache],
+      exports: [CONFIG, DB, CLOCK, CACHE_REDIS, StaysCache, OBJECT_STORE],
     }
   }
 }

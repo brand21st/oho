@@ -10,6 +10,8 @@ import { KEY_SET } from './common/tokens.js'
 import { type AppOptions, CoreModule } from './core.module.js'
 import { AuthGuard } from './identity/auth.guard.js'
 import { TenantsController } from './identity/tenants.controller.js'
+import { LocalStoreController } from './photos/local-store.controller.js'
+import { MAX_UPLOAD_BYTES, PHOTO_TYPES } from './photos/object-store.js'
 import { PropertiesController } from './properties/properties.controller.js'
 import { PropertiesService } from './properties/properties.service.js'
 import { DemandService } from './stays/demand.service.js'
@@ -22,7 +24,13 @@ class ApiModule {
     return {
       module: ApiModule,
       imports: [CoreModule.register(config, options)],
-      controllers: [HealthController, StaysController, TenantsController, PropertiesController],
+      controllers: [
+        HealthController,
+        StaysController,
+        TenantsController,
+        PropertiesController,
+        ...(config.photoStore.kind === 'local' ? [LocalStoreController] : []),
+      ],
       providers: [
         {
           provide: KEY_SET,
@@ -47,6 +55,9 @@ export async function createApi(
     new FastifyAdapter({ trustProxy: 'loopback, uniquelocal' }),
     { logger: options.logger },
   )
+  if (config.photoStore.kind === 'local') {
+    for (const type of PHOTO_TYPES) api.useBodyParser(type, { bodyLimit: MAX_UPLOAD_BYTES })
+  }
   api.useGlobalFilters(new ErrorFilter())
   api.enableShutdownHooks()
   return api
