@@ -21,6 +21,7 @@
 - Without a lowest and highest price for a room type, there are no suggestions for it.
 - No guest name, phone, ID or booking reference reaches AI. It receives room type names and counts only.
 - No screen or message promises more revenue.
+- If a price would qualify as "Tonight's offer" on the stays page, the owner is told before applying it. The notice is fixed text, never written by AI.
 
 ## Review Focus
 
@@ -29,6 +30,7 @@
 3. **Another booking arrives, or the price changes, before Apply is tapped:** the old suggestion is refused and refreshed (Task 4).
 4. **One-room homestay:** no "filling fast" advice from a single booking (Task 2).
 5. **Owner set a special price for a festival themselves:** that price counts as normal and is never silently replaced (Task 2).
+6. **A price cut becomes a public offer:** the owner sees this before tapping Apply, also when typing their own price (Task 4).
 
 ## The rules
 
@@ -187,6 +189,14 @@ class AdviceService { generate(propertyId: string, today: LocalDate): Promise<nu
 | `POST /api/advice/:id/ignore` | |
 | `POST /api/advice/:id/undo` | Within 24 hours, while the price is unchanged |
 
+- `AdviceService.list` now returns `SuggestionView[]`, and outdated suggestions use it too:
+
+```ts
+interface SuggestionView extends Suggestion { offerAtOrBelowPaise: number | null }   // null for min_nights
+offerThresholdPaise(usualPaise: number): number   // packages/domain: 95% of usual, rounded down
+```
+
+- "Usual" here is the weekend or base price, as in `listing_offer` in `0005_offers_trending.sql`, not the "normal price" of the rules above. Keep the two in step.
 - New code `ADVICE_OUTDATED` 409, with a fresh suggestion or null in `details`.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -194,6 +204,9 @@ class AdviceService { generate(propertyId: string, today: LocalDate): Promise<nu
   - Changed price, limits, or rooms sold since the suggestion returns `ADVICE_OUTDATED` and changes nothing.
   - Two people applying together change the price once.
   - "Change price" may go outside the suggestion. That price is saved as the owner's own, so it becomes the normal price.
+  - Offer notice: with a usual price of ₹2,500, a new price of ₹2,300 or ₹2,375 shows "On 9 January this may also appear as Tonight's offer." above Apply; ₹2,400 does not. With "Change price" it appears or disappears as the owner types, and screen readers announce it.
+  - An owner's date price of ₹3,000 cut to ₹2,800 shows no notice when the usual price is ₹2,500.
+  - For the same prices, `offerThresholdPaise` and the database function `listing_offer` agree, including one paise either side of the limit.
   - Undo restores the earlier price or removes the date price.
   - After the night passes, the result shows "You applied ₹2,800. 8 of 8 rooms were booked." It never says how much was gained.
   - Today shows up to 3 suggestions, and nothing at all when there are none. Missing limits show "Set your lowest and highest price to get suggestions".

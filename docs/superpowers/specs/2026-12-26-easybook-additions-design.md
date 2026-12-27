@@ -94,6 +94,7 @@ Suggested price: ₹2,500 → ₹2,800
 - [call] Inputs: rooms sold, days left, weekday, a holiday list kept by admin, past bookings, and searches that found no room.
 - [call] The owner sets a lowest and highest price for each room type. One suggestion changes a price by at most 15%.
 - [call] Nothing changes until the owner or a manager taps Apply. Existing bookings keep their price.
+- [client, 2026-12-27] An accepted price cut may appear on the stays page as "Tonight's offer". The owner is told this before tapping Apply.
 - [call] If there is too little information, there is no suggestion.
 - [call] Every suggestion and its result is saved. No promise of extra revenue is ever made.
 - No guest names, numbers or IDs go to the AI.
