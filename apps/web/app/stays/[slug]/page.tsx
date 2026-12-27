@@ -121,7 +121,7 @@ export default async function StayPage({ params, searchParams }: Props) {
           </p>
           <TownPlaces city={city} state={state} titleClass={titleClass} />
         </RoomDates>
-        {/* Sent once it is ready, so the stay never waits for it. */}
+        {/* Sent once it is ready, so opening the stay never waits for it. */}
         <Suspense fallback={null}>
           <SimilarStays slug={slug} plan={{ guests, checkIn, checkOut }} />
         </Suspense>

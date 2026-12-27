@@ -285,6 +285,19 @@ test('with dates and guests similar stays have a free room for them', async () =
   expect(await similar('the-blue-house-wayanad', '?guests=30')).toEqual([])
 })
 
+test('a real place never leads its guests to invented ones', async () => {
+  const setDemo = (demo: boolean) =>
+    app.db.owner.execute(
+      sql`update properties set is_demo = ${demo} where slug = 'the-blue-house-wayanad'`,
+    )
+  await setDemo(false)
+  try {
+    expect(await similar('the-blue-house-wayanad')).toEqual([])
+  } finally {
+    await setDemo(true)
+  }
+})
+
 test('similar stays of an unknown place are not found', async () => {
   for (const slug of ['nowhere', 'No%00where'])
     expect((await app.get(`/api/public/stays/${slug}/similar`)).status).toBe(404)

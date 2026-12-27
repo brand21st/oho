@@ -79,3 +79,23 @@ test('slow similar stays do not hold the stay back', async ({ page }) => {
   await page.waitForLoadState('load')
   await expect(similar(page)).toHaveCount(0)
 })
+
+test('the row starts afresh when the guests change', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones have no arrows')
+  await page.goto(`${BLUE_HOUSE}?guests=8`)
+  const cards = similar(page).getByRole('article')
+  const forward = similar(page).getByRole('button', { name: /^More in/ })
+  await expect(cards).toHaveCount(3)
+  await expect(forward).toHaveCount(0) // all three fit
+  const card = page.getByRole('complementary', { name: 'Price, dates' })
+  await card.getByRole('button', { name: 'Fewer guests' }).click({ clickCount: 2, delay: 50 })
+  await expect(cards).toHaveCount(8)
+  await expect(forward).toHaveAttribute('aria-disabled', 'false')
+
+  await forward.click()
+  const list = similar(page).getByRole('list')
+  await expect.poll(() => list.evaluate((row) => row.scrollLeft)).toBeGreaterThan(100)
+  await card.getByRole('button', { name: 'More guests' }).click()
+  await expect(cards).toHaveCount(6)
+  expect(await list.evaluate((row) => row.scrollLeft)).toBe(0)
+})

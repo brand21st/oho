@@ -18,7 +18,8 @@ export async function SimilarStays(props: {
   return (
     <div className="mt-12">
       <PriceProvider url={`/api/public/stays/prices${query}`} idField="slug">
-        <StayRow title={serverText.stay.similar}>
+        {/* A new plan starts a new row: at its beginning, and with arrows only if they are needed. */}
+        <StayRow key={query} title={serverText.stay.similar}>
           {stays.map((stay) => (
             <li key={stay.slug} className="snap-start">
               <StayTile stay={stay} href={stayPath(stay.slug, plan)} />

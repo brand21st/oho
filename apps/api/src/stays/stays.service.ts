@@ -143,7 +143,9 @@ export class StaysService {
   async similar(slug: string, search: StayDates): Promise<StayCard[]> {
     if (!isStaySlug(slug)) throw notFound()
     const [viewed, others] = await Promise.all([this.stay(slug), this.search(search)])
-    return rankSimilar(viewed, others).slice(0, SIMILAR_STAYS).map(toCard)
+    // The page of a real place has no notice about demo data, so it shows none.
+    const shown = viewed.is_demo ? others : others.filter((stay) => !stay.is_demo)
+    return rankSimilar(viewed, shown).slice(0, SIMILAR_STAYS).map(toCard)
   }
 
   async roomPrices(slug: string, search: StayDates): Promise<RoomPrice[]> {

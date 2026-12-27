@@ -1,6 +1,6 @@
 # Stay page: places to visit and similar stays
 
-Status: waiting for approval. A small change to `/stays/[slug]`.
+Status: approved and built. A small change to `/stays/[slug]`.
 
 ## Why
 
@@ -46,6 +46,7 @@ More stays like this                                  <  >
 - The swipeable row of the home page: photo, heart, name, type and town, live price.
 - Up to 8 stays, never the one being viewed. Order: same town; then same type in the same state; then those sharing the most amenities.
 - The guest count and dates carry over, to the row and to the page it opens. With dates, only stays with a free room for those guests appear, at the price of that stay.
+- The page of a real property never suggests demo stays, because it carries no notice about demo data.
 - If nothing matches or the row cannot load, it is left out and the rest of the page works.
 
 ## How it is built (builder's calls)
@@ -69,7 +70,7 @@ More stays like this                                  <  >
 | Goa | Palolem Beach, Basilica of Bom Jesus, Fontainhas, Fort Aguada, Dudhsagar Falls |
 | Udaipur | City Palace, Lake Pichola, Jagdish Temple, Saheliyon ki Bari, Sajjangarh Monsoon Palace |
 | Jaipur | Hawa Mahal, Amber Fort, City Palace, Jantar Mantar, Nahargarh Fort |
-| Rishikesh | Triveni Ghat, Ram Jhula, Beatles Ashram, Neer Garh Waterfall, Neelkanth Mahadev Temple |
+| Rishikesh | Triveni Ghat, Parmarth Niketan (Ram Jhula is reported closed for repair), Beatles Ashram, Neer Garh Waterfall, Neelkanth Mahadev Temple |
 | Manali | Hadimba Temple, Solang Valley, Old Manali, Vashisht hot springs, Jogini Waterfall |
 
 The one-line descriptions are checked against a reliable source while building.
