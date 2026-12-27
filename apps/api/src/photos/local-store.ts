@@ -38,6 +38,13 @@ export class LocalStore implements ObjectStore {
     )
   }
 
+  async exists(key: string): Promise<boolean> {
+    return stat(this.file(key)).then(
+      () => true,
+      () => false,
+    )
+  }
+
   async read(key: string, maxBytes: number): Promise<Buffer | null> {
     try {
       const file = this.file(key)

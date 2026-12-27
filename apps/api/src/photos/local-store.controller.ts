@@ -1,9 +1,10 @@
 import { AppError } from '@easybook/contracts'
+import { MAX_PHOTO_BYTES } from '@easybook/contracts/photos'
 import { Controller, Get, HttpCode, Inject, Options, Put, Req, Res } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { notFound } from '../identity/actor.js'
 import { isKey, type LocalStore } from './local-store.js'
-import { MAX_UPLOAD_BYTES, OBJECT_STORE } from './object-store.js'
+import { OBJECT_STORE } from './object-store.js'
 
 const KEY_PATH = ':area/:owner/:file'
 const keyOf = (request: FastifyRequest) => {
@@ -20,7 +21,7 @@ export class LocalStoreController {
   async show(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const key = keyOf(request)
     const body =
-      isKey(key) && key.startsWith('photos/') ? await this.store.read(key, MAX_UPLOAD_BYTES) : null
+      isKey(key) && key.startsWith('photos/') ? await this.store.read(key, MAX_PHOTO_BYTES) : null
     if (!body) throw notFound()
     reply.header('content-type', 'image/webp')
     reply.header('cache-control', 'public, max-age=31536000, immutable')

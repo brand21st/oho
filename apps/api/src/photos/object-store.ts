@@ -4,9 +4,10 @@ import { LocalStore } from './local-store.js'
 
 export const OBJECT_STORE = Symbol('OBJECT_STORE')
 
-/** The types an owner may upload. */
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
-export const MAX_UPLOAD_BYTES = 15_000_000
+/** Photos in storage have paths like `/media/photos/…`. Others are part of the website itself. */
+export const pathOf = (key: string) => `/media/${key}`
+export const keyFromPath = (path: string | null) =>
+  path?.startsWith('/media/') ? path.slice('/media/'.length) : null
 
 /** Where photo files are kept. Keys starting with `photos/` are public, `uploads/` are private. */
 export interface ObjectStore {
@@ -15,6 +16,7 @@ export interface ObjectStore {
     key: string,
     contentType: string,
   ): Promise<{ url: string; headers: Record<string, string> }>
+  exists(key: string): Promise<boolean>
   /** Null when there is no such file. */
   read(key: string, maxBytes: number): Promise<Buffer | null>
   publish(key: string, body: Buffer, contentType: string): Promise<void>

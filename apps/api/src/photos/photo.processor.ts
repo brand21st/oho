@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { MAX_PHOTO_BYTES } from '@easybook/contracts/photos'
 import { type Db, schema, withTenant } from '@easybook/db'
 import { InjectQueue, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq'
 import { Inject, Logger, type OnApplicationBootstrap } from '@nestjs/common'
@@ -6,8 +7,9 @@ import type { Job, Queue } from 'bullmq'
 import { and, eq, sql } from 'drizzle-orm'
 import { CLOCK, type Clock } from '../common/clock.js'
 import { DB } from '../common/database.js'
+import { recordChange } from '../events/record.js'
 import { StaysCache } from '../stays/stays.cache.js'
-import { MAX_UPLOAD_BYTES, OBJECT_STORE, type ObjectStore } from './object-store.js'
+import { OBJECT_STORE, type ObjectStore, pathOf } from './object-store.js'
 import { cleanPhoto, PhotoProblem } from './photo-image.js'
 import {
   enqueueRemoval,
@@ -53,7 +55,7 @@ export class PhotoProcessor extends WorkerHost implements OnApplicationBootstrap
     const { uploadKey, propertyId } = photo
     let clean: Awaited<ReturnType<typeof cleanPhoto>>
     try {
-      const upload = await this.store.read(uploadKey, MAX_UPLOAD_BYTES)
+      const upload = await this.store.read(uploadKey, MAX_PHOTO_BYTES)
       if (!upload) throw new PhotoProblem('unreadable')
       clean = await cleanPhoto(upload)
     } catch (error) {
@@ -68,7 +70,7 @@ export class PhotoProcessor extends WorkerHost implements OnApplicationBootstrap
     const hash = createHash('sha256').update(clean.body).digest('hex').slice(0, 16)
     const key = `photos/${propertyId}/${photoId}-${hash}.webp`
     await this.store.publish(key, clean.body, 'image/webp')
-    const path = `/media/${key}`
+    const path = pathOf(key)
     const saved = await this.save(photoId, tenantId, {
       status: 'ready',
       path,
@@ -111,15 +113,26 @@ export class PhotoProcessor extends WorkerHost implements OnApplicationBootstrap
   private save(
     photoId: string,
     tenantId: string,
-    values: Partial<typeof propertyPhotos.$inferInsert>,
+    values: Partial<typeof propertyPhotos.$inferInsert> & { status: 'ready' | 'failed' },
   ): Promise<boolean> {
     return withTenant(this.db, tenantId, async (tx) => {
       const rows = await tx
         .update(propertyPhotos)
         .set(values)
         .where(and(eq(propertyPhotos.id, photoId), eq(propertyPhotos.status, 'processing')))
-        .returning({ id: propertyPhotos.id })
-      return rows.length > 0
+        .returning({ propertyId: propertyPhotos.propertyId })
+      const [row] = rows
+      if (!row) return false
+      await recordChange(tx, {
+        tenantId,
+        propertyId: row.propertyId,
+        actorUserId: null,
+        action: `photo.${values.status}`,
+        entityType: 'photo',
+        entityId: photoId,
+        event: { type: 'property.changed' },
+      })
+      return true
     })
   }
 

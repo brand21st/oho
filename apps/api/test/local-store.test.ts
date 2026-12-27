@@ -28,6 +28,8 @@ test('a link accepts its file, also from another address', async () => {
   expect(answer.statusCode).toBe(200)
   expect(answer.headers['access-control-allow-origin']).toBe('*')
   expect((await store.read(KEY, 1e7))?.equals(body)).toBe(true)
+  expect(await store.exists(KEY)).toBe(true)
+  expect(await store.exists('uploads/tenant/none')).toBe(false)
   await expect(store.read(KEY, 10)).rejects.toMatchObject({ reason: 'too_large' })
   const asked = await app.api.inject({
     method: 'OPTIONS',
