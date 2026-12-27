@@ -66,6 +66,8 @@
 | `components/settings/whatsapp-embedded-signup.tsx` | Client's copy | Rewritten in the console, Task 6 | Signup settings only |
 | `components/inbox/*` | GitHub | Rewritten in the console, Task 10 | Layout ideas only |
 
+Built in Task 1 with these differences: Fastify limits the body size, so only `MAX_WEBHOOK_BODY_BYTES` was kept; `errors.ts` gives a `reason` instead of WACRM's English help texts, which describe its own settings page; `content.ts` returns the message type, text and media ID that Task 7 needs; phone numbers always have a `+`.
+
 Copy each file's matching tests as well.
 
 ## File Structure
@@ -105,7 +107,7 @@ encryptSecret(text: string, keys: SecretKeys): string; decryptSecret(value: stri
 parsePhone(input: string): string | null            // E.164
 canApplyStatus(current: MessageStatus | null, incoming: string): boolean
 type MessageStatus = 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed'
-class MetaError extends Error { httpStatus: number; code?: number; retryable: boolean }
+class MetaError extends Error { httpStatus: number; code?: number; reason: MetaErrorReason; retryable: boolean; maybeSent: boolean }
 class MetaClient {
   constructor(o: { accessToken: string; version: string; fetch?: typeof fetch })
   sendTemplate(i: { from: string; to: string; name: string; language: string; components: MetaSendComponent[] }): Promise<{ messageId: string }>
@@ -168,6 +170,7 @@ TEMPLATES: Record<MessageKind, { metaName: string; language: 'en'; variables: re
   - A guest without `whatsapp_consent_at` gives `skipped_no_consent` and no call to Meta. Owner messages do not need this.
   - If the transaction rolls back, nothing is sent.
   - Retryable errors retry after 30 seconds, 2, 10 and 60 minutes, then become `failed`. Others fail at once. Failure writes a `message.failed` outbox row.
+  - A `MetaError` with `maybeSent` is never retried automatically, even if `retryable`: the message is marked "may have been sent".
   - If the worker stops after Meta accepts but before saving, the message is marked "may have been sent" and is not sent again automatically.
   - A webhook with a bad signature returns 401 and stores nothing. The same event sent 5 times is processed once.
   - `delivered`, `read` and `sent` arriving in any order end as `read`.
@@ -208,6 +211,7 @@ class PhoneCodeService {
   - Codes have 6 digits, last 10 minutes and are stored hashed. The 6th wrong try ends the challenge.
   - At most 3 codes an hour per number and 10 per IP; resend after 60 seconds.
   - An owner's contact number is saved only with valid proof, and owner alerts then go to it.
+  - The form shows the number as `parsePhone` read it, with its country, because a number typed without a country code is taken as Indian.
   - Changing the phone number in the form asks for a new code and keeps all other details.
 - [ ] **Step 2: Run the tests.** Expected: FAIL.
 - [ ] **Step 3: Implement** using Meta's authentication template type. Codes go straight to `MetaClient` and are never stored in `messages`.
