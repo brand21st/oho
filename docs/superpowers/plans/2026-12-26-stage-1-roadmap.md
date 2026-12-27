@@ -41,7 +41,7 @@ An engine is an API module. Names here are fixed, so parts can be planned separa
 | Pricing | Price and tax for a stay | `quoteStay` | 1 |
 | Availability | Free rooms, no double booking | `AvailabilityService.search`, `InventoryRepo` | 1 |
 | Bookings | Holds, requests, status changes | `HoldService.create`, `LifecycleService` | 1 |
-| Events | Live screens, reliable follow-up work | `outbox` rows, `OutboxService.on(type, handler)` | 1, extended in 5 |
+| Events | Live screens, reliable follow-up work | `recordChange` writes `outbox` rows; `OutboxService.publishPending` sends them to `EventPublisher`. Part 5 adds `OutboxService.on(type, handler)` | 1, extended in 5 |
 | Sites | Website content, publishing, domains, photos | `SitesService.publish`, `PhotosService` | 3 |
 | Payments | Razorpay, UPI QR, cash, refunds | `PaymentsService.paidPaise(tenantId, folderId)`; events `payment.received`, `payment.claimed`, `refund.updated` | 4 |
 | Billing | Guest bills, GST invoices, PDFs | `InvoicesService.documentUrl(tenantId, folderId, invoiceId)`; event `invoice.issued` | 4 |
@@ -60,7 +60,7 @@ An engine is an API module. Names here are fixed, so parts can be planned separa
 
 | Part | What works at the end | Needs | Plan |
 |---|---|---|---|
-| **1. Booking core** | API that cannot double-book | Nothing | [Written](2026-12-26-part-1-booking-core.md); Task 1 of 11 done |
+| **1. Booking core** | API that cannot double-book | Nothing | [Written](2026-12-26-part-1-booking-core.md); done. Payments still have to call `LifecycleService.confirm` (Part 4) |
 | **2. PMS web app** | Sign-up, rooms, drag calendar, check-in and out, housekeeping, team. First deployment | Part 1; hosting accounts | Write before building |
 | **3. Websites and landing page** | EasyBook landing page, owner websites, gallery, editor, booking flow, domains | Part 1; Part 2's console shell for the editor | [Written](2026-12-26-part-3-websites-and-landing.md) |
 | **4. Payments and invoices** | Razorpay, UPI QR, cash, refunds, GST invoices, all on the customer's folder | Parts 2 and 3; D1; CA review | Write after CA review |

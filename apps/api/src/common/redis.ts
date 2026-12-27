@@ -15,10 +15,10 @@ export function queueConnection(redisUrl: string): ConnectionOptions {
   }
 }
 
-/** A cache connection that fails at once when Redis is down, so requests never wait for it. */
-export async function createCacheRedis(redisUrl: string, prefix: string): Promise<Redis> {
+/** A connection that fails at once when Redis is down, so requests never wait for it. */
+export async function createFastRedis(redisUrl: string, keyPrefix = ''): Promise<Redis> {
   const redis = new Redis(redisUrl, {
-    keyPrefix: `${prefix}:`,
+    keyPrefix,
     enableOfflineQueue: false,
     maxRetriesPerRequest: 1,
     commandTimeout: 500,

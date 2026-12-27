@@ -2,9 +2,14 @@ import 'reflect-metadata'
 import { BullModule } from '@nestjs/bullmq'
 import { type DynamicModule, type INestApplicationContext, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
+import { BOOKING_SERVICES } from './bookings/booking.providers.js'
+import { BookingsProcessor } from './bookings/bookings.processor.js'
+import { BOOKINGS_QUEUE } from './bookings/bookings.queue.js'
 import type { ApiConfig } from './common/config.js'
 import { queueConnection } from './common/redis.js'
 import { type AppOptions, CoreModule } from './core.module.js'
+import { OutboxLoop } from './events/outbox.loop.js'
+import { OutboxService } from './events/outbox.service.js'
 import { PhotoProcessor } from './photos/photo.processor.js'
 import { photosQueue } from './photos/photos.queue.js'
 import { StaysProcessor } from './stays/stays.processor.js'
@@ -21,10 +26,17 @@ class WorkerModule {
           connection: queueConnection(config.redisUrl),
           prefix: config.redisPrefix,
         }),
-        BullModule.registerQueue({ name: STAYS_QUEUE }),
+        BullModule.registerQueue({ name: STAYS_QUEUE }, { name: BOOKINGS_QUEUE }),
         photosQueue(options.photoRetryMs),
       ],
-      providers: [StaysProcessor, PhotoProcessor],
+      providers: [
+        StaysProcessor,
+        PhotoProcessor,
+        ...BOOKING_SERVICES,
+        BookingsProcessor,
+        OutboxService,
+        OutboxLoop,
+      ],
     }
   }
 }

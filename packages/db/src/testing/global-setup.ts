@@ -20,6 +20,8 @@ export default async function setup(): Promise<() => Promise<void>> {
       user: 'postgres',
       password: 'test-only',
       persistent: false,
+      // On Linux and Mac its install script makes these links, but pnpm skips such scripts.
+      autoRehydrateSymlinks: true,
       initdbFlags: ['--encoding=UTF8', '--locale=C'],
       // The data is thrown away, so skip waiting for the disk.
       postgresFlags: [

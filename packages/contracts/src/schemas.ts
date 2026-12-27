@@ -7,8 +7,14 @@ import { isStaySlug, PROPERTY_KINDS } from './stays.js'
 /** Any UUID. */
 export const idSchema = z.guid()
 
-const text = (max: number) => z.string().trim().min(1).max(max)
-const longText = (max: number) => z.string().trim().max(max)
+/** Postgres cannot store the NUL character. */
+const longText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((value) => !value.includes('\0'), 'Contains an unusable character')
+const text = (max: number) => longText(max).min(1)
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Must be a time like 14:00')
 /** Up to one crore rupees, in whole paise. */
 const paise = z.int().min(0).max(1_000_000_000)
@@ -163,7 +169,9 @@ export const previewChangeSchema = z.strictObject({
   checkOut: localDate,
   unitIds,
 })
-export const changeBookingSchema = previewChangeSchema.extend({ expectedTotalPaise: paise })
+export const changeBookingSchema = previewChangeSchema.extend({
+  expectedTotalPaise: z.int().min(0), // a total can be far above the highest price of one night
+})
 export const createBlockSchema = z.strictObject({
   unitId: idSchema,
   startsOn: localDate,

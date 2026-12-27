@@ -29,6 +29,8 @@ export interface TestApp {
     options?: { token?: string; body?: unknown; ip?: string; headers?: Record<string, string> },
     // biome-ignore lint/suspicious/noExplicitAny: tests check the shape of each answer
   ): Promise<{ status: number; body: any; text: string; headers: Record<string, unknown> }>
+  /** Starts listening, for tests that need a real connection. Returns the address. */
+  listen(): Promise<string>
   now(): Date
   setNow(now: Date): void
   options: AppOptions
@@ -64,7 +66,13 @@ let lastAddress = 0
 
 /** An API with demo stays, unless `demo` is false. Each test app has its own database and Redis prefix. */
 export async function startTestApp(
-  options: { redisUrl?: string; now?: Date; demo?: boolean; port?: number } = {},
+  options: {
+    redisUrl?: string
+    now?: Date
+    demo?: boolean
+    port?: number
+    logger?: AppOptions['logger']
+  } = {},
 ): Promise<TestApp> {
   let now = options.now ?? NOW
   const today = indiaToday(now)
@@ -88,7 +96,11 @@ export async function startTestApp(
     port: 0,
     host: '127.0.0.1',
   }
-  const appOptions: AppOptions = { clock: { now: () => now }, logger: false, keySet }
+  const appOptions: AppOptions = {
+    clock: { now: () => now },
+    logger: options.logger ?? false,
+    keySet,
+  }
   const api = await createApi(config, appOptions)
   await api.init()
   await api.getHttpAdapter().getInstance().ready()
@@ -120,6 +132,7 @@ export async function startTestApp(
         headers: response.headers,
       }
     },
+    listen: () => api.listen(0, '127.0.0.1').then(() => api.getUrl()),
     now: () => now,
     setNow(value) {
       now = value

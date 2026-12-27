@@ -3,8 +3,9 @@ import type { JWTVerifyGetKey } from 'jose'
 import { CLOCK, type Clock, systemClock } from './common/clock.js'
 import type { ApiConfig } from './common/config.js'
 import { DatabaseShutdown, DB, databaseProvider } from './common/database.js'
-import { createCacheRedis } from './common/redis.js'
+import { createFastRedis } from './common/redis.js'
 import { CACHE_REDIS, CONFIG } from './common/tokens.js'
+import { EventPublisher, RedisPublisher } from './events/publisher.js'
 import { createObjectStore, OBJECT_STORE } from './photos/object-store.js'
 import { StaysCache } from './stays/stays.cache.js'
 
@@ -31,7 +32,7 @@ export class CoreModule {
         { provide: CLOCK, useValue: options.clock ?? systemClock },
         {
           provide: CACHE_REDIS,
-          useFactory: () => createCacheRedis(config.redisUrl, config.redisPrefix),
+          useFactory: () => createFastRedis(config.redisUrl, `${config.redisPrefix}:`),
         },
         StaysCache,
         {
@@ -39,8 +40,9 @@ export class CoreModule {
           inject: [CLOCK],
           useFactory: (clock: Clock) => createObjectStore(config.photoStore, clock),
         },
+        { provide: EventPublisher, useClass: RedisPublisher },
       ],
-      exports: [CONFIG, DB, CLOCK, CACHE_REDIS, StaysCache, OBJECT_STORE],
+      exports: [CONFIG, DB, CLOCK, CACHE_REDIS, StaysCache, EventPublisher, OBJECT_STORE],
     }
   }
 }

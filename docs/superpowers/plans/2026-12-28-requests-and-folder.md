@@ -12,6 +12,7 @@
 
 ## Before starting
 
+- **Build method, chosen by the client on 2026-12-28:** superpowers:subagent-driven-development. A fresh helper for each task, a reviewer after each, and a review of the whole branch at the end.
 - **Needs, merged into one branch:** Part 1 Tasks 7 to 10, and dashboards steps 1 and 2. On 2026-12-28 Tasks 7 to 9 were unfinished in the `stays-landing` worktree, dashboards step 1 was planned, and step 2 had no plan.
 - Compare the names below with the merged code first. They come from the unfinished code: `insertBooking` (`booking.store.ts`), `LifecycleService.move`, `InventoryRepo.expireDue`, `HoldService.byToken`, `recordChange`. If one has changed, correct this plan before Task 1.
 - Work in a new worktree on branch `owner-d1-requests`.

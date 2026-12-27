@@ -1,6 +1,14 @@
 import { AppError } from '@easybook/contracts'
 import { expect, test } from 'vitest'
-import { addDays, assertBookableStay, indiaToday, stayNights } from '../src/index.js'
+import {
+  addDays,
+  assertBookableStay,
+  earlierDate,
+  indiaTime,
+  indiaToday,
+  laterDate,
+  stayNights,
+} from '../src/index.js'
 
 test('uses the Indian date after midnight IST', () => {
   expect(indiaToday(new Date('2027-01-01T18:45:00Z'))).toBe('2027-01-02')
@@ -9,6 +17,11 @@ test('uses the Indian date after midnight IST', () => {
 test('the Indian date changes exactly at 18:30 UTC', () => {
   expect(indiaToday(new Date('2027-01-01T18:29:59.999Z'))).toBe('2027-01-01')
   expect(indiaToday(new Date('2027-01-01T18:30:00Z'))).toBe('2027-01-02')
+})
+
+test('tells the time in India', () => {
+  expect(indiaTime(new Date('2027-01-01T18:29:59Z'))).toBe('23:59')
+  expect(indiaTime(new Date('2027-01-01T19:05:00Z'))).toBe('00:35')
 })
 
 test('adds and subtracts days across month, year and leap-day boundaries', () => {
@@ -52,4 +65,11 @@ test.each(['', 'tomorrow', '2027-1-5', '2027-01-05T00:00:00Z', '2027-13-01', '20
 
 test('rejects check-out before check-in', () => {
   expect(() => assertBookableStay('2027-01-05', '2027-01-04', '2027-01-02')).toThrow(AppError)
+})
+
+test('the earlier and the later of two dates', () => {
+  expect(earlierDate('2027-01-09', '2027-01-10')).toBe('2027-01-09')
+  expect(earlierDate('2027-02-01', '2027-01-10')).toBe('2027-01-10')
+  expect(laterDate('2027-01-09', '2027-01-10')).toBe('2027-01-10')
+  expect(laterDate('2027-02-01', '2027-01-10')).toBe('2027-02-01')
 })
