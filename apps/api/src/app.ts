@@ -10,6 +10,7 @@ import { StaffBookingsService } from './bookings/staff-bookings.service.js'
 import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
+import { TRUSTED_PROXIES } from './common/proxies.js'
 import { addRateLimits } from './common/rate-limit.js'
 import { KEY_SET } from './common/tokens.js'
 import { type AppOptions, CoreModule } from './core.module.js'
@@ -61,8 +62,7 @@ export async function createApi(
 ): Promise<NestFastifyApplication> {
   const api = await NestFactory.create<NestFastifyApplication>(
     ApiModule.register(config, options),
-    // Visitors' addresses come through our own proxies, which are on private networks.
-    new FastifyAdapter({ trustProxy: 'loopback, uniquelocal' }),
+    new FastifyAdapter({ trustProxy: TRUSTED_PROXIES }),
     { logger: options.logger },
   )
   await addRateLimits(api)

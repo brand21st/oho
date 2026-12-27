@@ -38,6 +38,12 @@ const actions = async (bookingId: string) => {
 }
 const book = (checkIn: string, checkOut: string, target = hotel) =>
   hold(app, target, stay(target.listingId, checkIn, checkOut))
+const confirmedElsewhere = async () => {
+  const other = await seedHotel(app, { units: 1 })
+  const made = await book('2027-01-07', '2027-01-08', other)
+  await lifecycle.confirm(other.tenantId, made.bookingId)
+  return made
+}
 const confirmed = async (checkIn: string, checkOut: string) => {
   const made = await book(checkIn, checkOut)
   await lifecycle.confirm(hotel.tenantId, made.bookingId)
@@ -201,6 +207,36 @@ test('check-in fixes the room, and early check-out frees the other nights', asyn
   expect(await events(made.bookingId)).toHaveLength(4)
 })
 
+test('a guest who arrives after midnight can still check in', async () => {
+  const made = await confirmed('2027-01-07', '2027-01-08')
+  app.setNow(new Date('2027-01-07T19:00:00Z')) // 00:30 on 8 January in India
+  expect((await act(made.bookingId, 'check-in')).body.status).toBe('checked_in')
+  expect((await act(made.bookingId, 'check-out')).body.status).toBe('checked_out')
+  expect(await nightsOf(app, hotel)).toEqual(['0/2027-01-07'])
+})
+
+test('a guest cannot cancel once the check-in day has passed', async () => {
+  const made = await confirmed('2027-01-07', '2027-01-10')
+  app.setNow(new Date('2027-01-07T15:00:00Z'))
+  const other = await confirmedElsewhere()
+  expect((await lifecycle.cancelByGuest(other.accessToken, 0)).booking.status).toBe('cancelled')
+  for (const time of ['2027-01-07T19:00:00Z', '2027-01-12T06:00:00Z']) {
+    app.setNow(new Date(time))
+    expect(await code(lifecycle.cancelByGuest(made.accessToken, 750000))).toBe('INVALID_TRANSITION')
+  }
+  expect(await statusOf(app, made.bookingId)).toBe('confirmed')
+})
+
+test('a late payment never confirms a room that was removed', async () => {
+  const made = await book('2027-01-07', '2027-01-08')
+  app.setNow(after(31))
+  const removed = await app.send('DELETE', `/api/units/${hotel.unitIds[0]}`, {
+    token: hotel.ownerToken,
+  })
+  expect(removed.status).toBe(200)
+  expect(await code(lifecycle.confirm(hotel.tenantId, made.bookingId))).toBe('ROOM_GONE')
+})
+
 test('nobody checks in after the stay is over', async () => {
   const made = await confirmed('2027-01-07', '2027-01-08')
   app.setNow(new Date('2027-01-08T08:30:00Z'))
@@ -208,7 +244,9 @@ test('nobody checks in after the stay is over', async () => {
 })
 
 test('holds and unanswered requests of every business run out', async () => {
-  await lifecycle.expireDue(1000)
+  app.setNow(after(24 * 60))
+  await lifecycle.expireDue(1000) // what earlier tests left
+  app.setNow(NOW)
   const asks = await seedHotel(app, { units: 1, bookingMode: 'request' })
   const paid = await seedHotel(app, { units: 1 })
   const held = await book('2027-01-07', '2027-01-08')

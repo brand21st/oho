@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { AppError, can } from '@easybook/contracts'
 import type {
   ChangeBooking,
@@ -8,8 +7,11 @@ import type {
 } from '@easybook/contracts/schemas'
 import { type Db, lockProperty, schema, type Tx, withTenant } from '@easybook/db'
 import {
+  addDays,
   assertBookableStay,
   daysBetween,
+  earlierDate,
+  indiaTime,
   indiaToday,
   type LocalDate,
   laterDate,
@@ -178,12 +180,12 @@ export class StaffBookingsService {
     })
   }
 
-  /** A walk-in or a phone booking. With a key, sending it again returns the first booking. */
+  /** A walk-in or a phone booking. Sending it again with the same key returns the first. */
   create(
     actor: Actor,
     propertyId: string,
     input: CreateStaffBooking,
-    key: string = randomUUID(),
+    key: string,
   ): Promise<Booking> {
     const { nightlyOverridePaise, ignoreMinNights } = input
     if (nightlyOverridePaise !== undefined || ignoreMinNights) assertCan(actor, 'booking.override')
@@ -198,9 +200,11 @@ export class StaffBookingsService {
       if (earlier) return { ...bookingView(earlier), status: currentStatus(earlier, now) }
 
       const { listingId, checkIn, checkOut, quantity } = input
-      assertBookableStay(checkIn, checkOut, today)
+      // Until check-out time, a guest who walks in after midnight can still have last night's room.
+      const isStillNight = indiaTime(now) < property.checkOutTime.slice(0, 5)
+      assertBookableStay(checkIn, checkOut, isStillNight ? addDays(today, -1) : today)
       if (!(await this.pricing.isActive(tx, propertyId, listingId))) throw notFound()
-      await this.inventory.expireDue(tx, propertyId, now, today)
+      await this.inventory.expireDue(tx, propertyId, now)
       const range = { from: checkIn, to: checkOut }
       const snapshot = await this.inventory.load(tx, propertyId, range, { now, today })
       const nights = stayNights(checkIn, checkOut)
@@ -232,7 +236,7 @@ export class StaffBookingsService {
         tokenSecret: this.config.bookingTokenSecret,
       })
       const changed = await this.inventory.apply(tx, booking.id, allocation, {
-        today,
+        today: earlierDate(checkIn, today),
         pinned: input.unitIds !== undefined,
       })
       await recordChange(tx, {
@@ -278,7 +282,7 @@ export class StaffBookingsService {
       if (newQuote.totalPaise !== wanted.expectedTotalPaise) {
         throw new AppError('PRICE_CHANGED', 'The price is different now', { newQuote })
       }
-      await this.inventory.expireDue(tx, propertyId, now, today)
+      await this.inventory.expireDue(tx, propertyId, now)
       const { checkIn, checkOut } = wanted
       // Nights of the old dates that have passed no longer belong to this stay.
       if (checkIn !== booking.checkIn) {
@@ -332,7 +336,7 @@ export class StaffBookingsService {
         event: {
           type: 'booking.changed',
           bookingId: booking.id,
-          from: [checkIn, booking.checkIn].sort()[0],
+          from: earlierDate(checkIn, booking.checkIn),
           to: laterDate(checkOut, booking.checkOut),
         },
       })
@@ -360,7 +364,7 @@ export class StaffBookingsService {
       if (daysBetween(today, endsOn) > MAX_DAYS_AHEAD + MAX_NIGHTS) {
         throw new AppError('INVALID_STAY', 'These dates are too far ahead')
       }
-      await this.inventory.expireDue(tx, propertyId, now, today)
+      await this.inventory.expireDue(tx, propertyId, now)
       const { tenantId } = actor
       const [made] = await tx
         .insert(unitBlocks)

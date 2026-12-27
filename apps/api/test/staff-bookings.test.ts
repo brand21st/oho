@@ -27,8 +27,11 @@ const walkIn = (checkIn: string, checkOut: string, extra: Record<string, unknown
   whatsappConsent: false,
   ...extra,
 })
-const create = (body: unknown, token = desk, headers?: Record<string, string>) =>
-  app.send('POST', `/api/properties/${hotel.propertyId}/bookings`, { token, body, headers })
+const create = (
+  body: unknown,
+  token = desk,
+  headers: Record<string, string> = { 'idempotency-key': randomUUID() },
+) => app.send('POST', `/api/properties/${hotel.propertyId}/bookings`, { token, body, headers })
 const change = (id: string, body: unknown, token = desk) =>
   app.send('POST', `/api/bookings/${id}/change`, { token, body })
 const preview = (id: string, body: unknown, token = desk) =>
@@ -120,6 +123,36 @@ test('the same walk-in sent twice with one key is one booking', async () => {
   expect(one.body.id).toBe(two.body.id)
   const third = await create({ ...body, adults: 1 }, desk, headers)
   expect(third.body.error.code).toBe('IDEMPOTENCY_MISMATCH')
+})
+
+test('a walk-in needs a key, so tapping twice cannot book twice', async () => {
+  expect((await create(walkIn('2027-01-07', '2027-01-08'), desk, {})).status).toBe(422)
+})
+
+test('a guest who walks in after midnight can have last night’s room', async () => {
+  const lastNight = walkIn('2027-01-04', '2027-01-05', { unitIds: [room(0)] })
+  app.setNow(new Date('2027-01-04T19:00:00Z')) // 00:30 on 5 January in India
+  const { status, body } = await create(lastNight)
+  expect(status).toBe(201)
+  expect(await nightsOf(app, hotel)).toEqual(['0/2027-01-04'])
+  const arrived = await app.send('POST', `/api/bookings/${body.id}/check-in`, { token: desk })
+  expect(arrived.body.status).toBe('checked_in')
+  // Two nights ago is too late, a visitor cannot do this, and nobody can after check-out time.
+  expect((await create(walkIn('2027-01-03', '2027-01-05'))).body.error.code).toBe('INVALID_STAY')
+  const visitor = await app.send('POST', `/api/public/properties/${hotel.slug}/bookings`, {
+    body: stay(hotel.listingId, '2027-01-04', '2027-01-05'),
+    headers: { 'idempotency-key': randomUUID() },
+  })
+  expect(visitor.body.error.code).toBe('INVALID_STAY')
+  app.setNow(new Date('2027-01-05T05:30:00Z')) // 11:00 in India
+  expect((await create({ ...lastNight, unitIds: [room(1)] })).body.error.code).toBe('INVALID_STAY')
+})
+
+test('a hold that ran out overnight does not keep last night’s room', async () => {
+  await create(walkIn('2027-01-04', '2027-01-05', { unitIds: [room(0)], confirmNow: false }))
+  app.setNow(new Date('2027-01-04T19:00:00Z'))
+  const { status } = await create(walkIn('2027-01-04', '2027-01-05', { unitIds: [room(0)] }))
+  expect(status).toBe(201)
 })
 
 test('WhatsApp needs the guest to agree', async () => {
@@ -225,6 +258,14 @@ test('a guest who is staying changes room from tonight', async () => {
   }
 })
 
+test('a booking above one crore rupees can be changed', async () => {
+  const large = walkIn('2027-01-07', '2027-01-09', { nightlyOverridePaise: 900_000_000 })
+  const { body } = await create(large, hotel.ownerToken)
+  const wanted = { checkIn: '2027-01-07', checkOut: '2027-01-09', unitIds: [room(1)] }
+  const done = await change(body.id, { ...wanted, expectedTotalPaise: 1_800_000_000 })
+  expect(done.status).toBe(201)
+})
+
 test('a guest who comes a day late gives the first night back', async () => {
   const { body } = await create(walkIn('2027-01-04', '2027-01-07', { unitIds: [room(0)] }))
   app.setNow(new Date('2027-01-05T10:00:00Z'))
@@ -252,6 +293,8 @@ test('a finished booking cannot be changed, nor a booking of another property', 
 test('a whole home keeps all its rooms when its dates change', async () => {
   hotel = await seedHomestay(app, { rooms: 2 })
   desk = hotel.ownerToken
+  const twice = walkIn('2027-01-07', '2027-01-08', { quantity: 2, unitIds: hotel.unitIds })
+  expect((await create(twice)).status).toBe(422)
   const { body } = await create(walkIn('2027-01-07', '2027-01-08'))
   const dates = { checkIn: '2027-01-08', checkOut: '2027-01-09' }
   expect((await preview(body.id, { ...dates, unitIds: [room(0)] })).status).toBe(422)

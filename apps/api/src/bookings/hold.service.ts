@@ -68,7 +68,7 @@ export class HoldService {
 
       assertBookableStay(input.checkIn, input.checkOut, today)
       if (!(await this.pricing.isActive(tx, propertyId, input.listingId))) throw notFound()
-      await this.inventory.expireDue(tx, propertyId, now, today)
+      await this.inventory.expireDue(tx, propertyId, now)
       const range = { from: input.checkIn, to: input.checkOut }
       const snapshot = await this.inventory.load(tx, propertyId, range, { now, today })
       const nights = stayNights(input.checkIn, input.checkOut)

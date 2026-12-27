@@ -108,3 +108,19 @@ test('guests can still book when Redis is down', async () => {
     await offline.close()
   }
 })
+
+test('visitors behind Cloudflare are counted one by one', async () => {
+  const from = (chain: string) =>
+    app.send('POST', `/api/public/properties/${hotel.slug}/bookings`, {
+      body: {},
+      headers: { 'x-forwarded-for': chain, 'idempotency-key': randomUUID() },
+    })
+  for (let guest = 1; guest <= 11; guest++) {
+    expect((await from(`192.0.2.${guest}, 172.68.10.5`)).status).toBe(422)
+  }
+  // An address that a visitor makes up does not give them more tries.
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    await from(`203.0.113.${attempt}, 192.0.2.99, 172.68.10.5`)
+  }
+  expect((await from('203.0.113.11, 192.0.2.99, 172.68.10.5')).status).toBe(429)
+})

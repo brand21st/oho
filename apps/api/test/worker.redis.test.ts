@@ -45,6 +45,24 @@ test('an event that could not be sent is sent on the next run', async () => {
   expect(await outbox.publishPending(10)).toBe(0)
 })
 
+test('an event that can never be sent does not hold up the others', async () => {
+  const hotel = await seedHotel(app, { units: 1 })
+  await app.db.owner.execute(sql`
+    insert into outbox (tenant_id, property_id, type, payload) values (${hotel.tenantId},
+      ${hotel.propertyId}, 'booking.created', ${JSON.stringify({ bookingId: hotel.unitIds[0], expiresAt: 'soon' })}::jsonb)`)
+  const { bookingId } = await hold(app, hotel, stay(hotel.listingId, '2027-01-07', '2027-01-08'))
+  const publish = vi.fn(async (_channel: string, _event: LiveEvent) => {})
+  // The real queue refuses a delay that is not a number.
+  const add = async (_name: string, _job: unknown, { delay }: { delay: number }) => {
+    if (Number.isNaN(delay)) throw new Error('Bad delay')
+  }
+  const queue = { add } as unknown as Queue
+  const outbox = new OutboxService(app.db.app, { now: app.now }, { publish }, queue)
+  await outbox.publishPending(10)
+  expect(publish.mock.lastCall?.[1]).toMatchObject({ bookingId })
+  expect(await waiting(app)).toBe(0)
+})
+
 test('two workers send 100 events without losing any', async () => {
   const hotel = await seedHotel(app, { units: 1 })
   const received: LiveEvent[] = []

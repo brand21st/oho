@@ -57,8 +57,8 @@ export class StaffBookingsController {
     @Body(new ZodPipe<CreateStaffBooking>(createStaffBookingSchema)) body: CreateStaffBooking,
     @Headers('idempotency-key') key: unknown,
   ) {
-    const chosen = key === undefined ? undefined : new ZodPipe(idempotencyKeySchema).transform(key)
-    return this.desk.create(actor, propertyId, body, chosen)
+    const checked = new ZodPipe(idempotencyKeySchema).transform(key)
+    return this.desk.create(actor, propertyId, body, checked)
   }
 
   @Post('bookings/:id/change/preview')

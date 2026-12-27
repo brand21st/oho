@@ -15,6 +15,8 @@ export {
   addDays,
   assertBookableStay,
   daysBetween,
+  earlierDate,
+  indiaTime,
   indiaToday,
   type LocalDate,
   laterDate,

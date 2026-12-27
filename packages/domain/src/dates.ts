@@ -13,8 +13,17 @@ export function indiaToday(now: Date): LocalDate {
   return toLocalDate(now.getTime() + INDIA_OFFSET_MS)
 }
 
+/** The time in India, as `HH:MM`. */
+export function indiaTime(now: Date): string {
+  return new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(11, 16)
+}
+
 export function addDays(date: LocalDate, days: number): LocalDate {
   return toLocalDate(parseLocalDate(date) + days * DAY_MS)
+}
+
+export function earlierDate(a: LocalDate, b: LocalDate): LocalDate {
+  return a < b ? a : b
 }
 
 export function laterDate(a: LocalDate, b: LocalDate): LocalDate {

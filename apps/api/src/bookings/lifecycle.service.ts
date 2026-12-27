@@ -2,6 +2,7 @@ import { AppError } from '@easybook/contracts'
 import { type Db, lockProperty, schema, type Tx, withTenant } from '@easybook/db'
 import {
   type BookingAction,
+  indiaTime,
   indiaToday,
   type LocalDate,
   laterDate,
@@ -18,7 +19,13 @@ import { DB } from '../common/database.js'
 import { describeError } from '../common/describe-error.js'
 import { recordChange } from '../events/record.js'
 import { type Actor, assertPropertyAccess, notFound } from '../identity/actor.js'
-import { type Booking, type BookingRow, bookingView, lockedBooking } from './booking.store.js'
+import {
+  type Booking,
+  type BookingRow,
+  bookingView,
+  currentStatus,
+  lockedBooking,
+} from './booking.store.js'
 import { HoldService } from './hold.service.js'
 
 const { bookings, bookingUnits, properties, units, unitNights } = schema
@@ -73,16 +80,25 @@ export class LifecycleService {
 
   async cancelByGuest(token: string, paidPaise: number): Promise<Cancelled> {
     const { tenantId, bookingId } = await this.holds.resolveToken(token)
-    return this.locked(tenantId, bookingId, (tx, booking, moment) =>
-      this.cancel(tx, null, booking, moment, 'guest', paidPaise),
-    )
+    return this.locked(tenantId, bookingId, async (tx, booking, moment) => {
+      nextStatus(booking.status, 'cancel')
+      if (moment.today > booking.checkIn) {
+        refuse('The check-in date has passed. Please ask the property to cancel')
+      }
+      return this.cancel(tx, null, booking, moment, 'guest', paidPaise)
+    })
   }
 
   checkIn(actor: Actor, bookingId: string): Promise<Booking> {
-    return this.asStaff(actor, bookingId, async (tx, booking, { today }) => {
+    return this.asStaff(actor, bookingId, async (tx, booking, { now, today }) => {
       nextStatus(booking.status, 'check_in')
-      if (today < booking.checkIn) tooEarly('Check-in starts on the check-in date')
-      if (today >= booking.checkOut) tooEarly('This stay is already over')
+      if (today < booking.checkIn) refuse('Check-in starts on the check-in date')
+      if (today >= booking.checkOut) {
+        // A guest due yesterday may arrive after midnight, and still has the room for the night.
+        const isLateArrival =
+          today === booking.checkOut && indiaTime(now) < (await checkOutTimeOf(tx, booking))
+        if (!isLateArrival) refuse('This stay is already over')
+      }
       await tx
         .update(bookingUnits)
         .set({ pinned: true })
@@ -111,7 +127,7 @@ export class LifecycleService {
   noShow(actor: Actor, bookingId: string): Promise<Booking> {
     return this.asStaff(actor, bookingId, async (tx, booking, { today }) => {
       nextStatus(booking.status, 'no_show')
-      if (today < booking.checkIn) tooEarly('The guest is not due yet')
+      if (today < booking.checkIn) refuse('The guest is not due yet')
       const second = stayNights(booking.checkIn, booking.checkOut)[1]
       const range = second && (await this.freeFrom(tx, booking, second))
       return this.move(tx, actor, booking, 'no_show', { range: range || undefined })
@@ -123,11 +139,13 @@ export class LifecycleService {
    * it takes the room back if nobody else has it, and says ROOM_GONE otherwise.
    */
   confirm(tenantId: string, bookingId: string): Promise<Booking> {
-    return this.locked(tenantId, bookingId, async (tx, booking, moment) => {
+    return this.locked(tenantId, bookingId, async (tx, row, moment) => {
+      // A hold that ran out has lost its room, even before it is cleaned up.
+      const booking = { ...row, status: currentStatus(row, moment.now) }
       if (['confirmed', 'checked_in', 'checked_out'].includes(booking.status)) {
-        return bookingView(booking)
+        return bookingView(row)
       }
-      nextStatus(booking.status, 'confirm')
+      nextStatus(row.status, 'confirm') // a request nobody approved is refused here
       let range: NightRange | undefined
       if (booking.status === 'expired') {
         if (booking.checkOut <= moment.today) throw roomGone()
@@ -160,7 +178,7 @@ export class LifecycleService {
     return withTenant(this.db, tenantId, async (tx) => {
       await lockProperty(tx, propertyId)
       const now = this.clock.now()
-      return (await this.inventory.expireDue(tx, propertyId, now, indiaToday(now))).length
+      return (await this.inventory.expireDue(tx, propertyId, now)).length
     })
   }
 
@@ -220,7 +238,7 @@ export class LifecycleService {
   private async takeRoom(tx: Tx, booking: BookingRow, moment: Moment): Promise<NightRange> {
     const { propertyId, listingId, checkIn, checkOut, quantity } = booking
     const { now, today } = moment
-    await this.inventory.expireDue(tx, propertyId, now, today)
+    await this.inventory.expireDue(tx, propertyId, now)
     const range = { from: laterDate(checkIn, today), to: checkOut }
     const snapshot = await this.inventory.load(tx, propertyId, range, {
       now,
@@ -291,7 +309,16 @@ export async function propertyOf(tx: Tx, bookingId: string): Promise<string> {
   return row.propertyId
 }
 
-function tooEarly(message: string): never {
+async function checkOutTimeOf(tx: Tx, { propertyId }: BookingRow): Promise<string> {
+  const [row] = await tx
+    .select({ time: properties.checkOutTime })
+    .from(properties)
+    .where(eq(properties.id, propertyId))
+  if (!row) throw notFound()
+  return row.time.slice(0, 5)
+}
+
+function refuse(message: string): never {
   throw new AppError('INVALID_TRANSITION', message)
 }
 

@@ -161,7 +161,8 @@ export class InventoryRepo {
     const listing = snapshot.listings.get(booking.listingId)
     const allowed = new Set([...(listing?.unitIds ?? []), ...current])
     const needed = listing?.mode === 'all' ? listing.unitIds.length : booking.quantity
-    if (unitIds.length !== needed || !unitIds.every((id) => allowed.has(id))) {
+    const isWholeTwice = listing?.mode === 'all' && booking.quantity !== 1
+    if (isWholeTwice || unitIds.length !== needed || !unitIds.every((id) => allowed.has(id))) {
       throw new AppError('VALIDATION_FAILED', 'Choose the right number of rooms of this type')
     }
     const nights = new Set(booking.nights)
@@ -173,7 +174,7 @@ export class InventoryRepo {
 
   /**
    * Gives a booking its rooms from today on, and moves the stays that make space for it. Nights
-   * before today stay as they were. Returns the nights on which something changed.
+   * before `today` stay as they were. Returns the nights on which something changed.
    */
   async apply(
     tx: Tx,
@@ -229,7 +230,7 @@ export class InventoryRepo {
   }
 
   /** Ends holds and requests of this property whose time is up. */
-  async expireDue(tx: Tx, propertyId: string, now: Date, today: LocalDate): Promise<string[]> {
+  async expireDue(tx: Tx, propertyId: string, now: Date): Promise<string[]> {
     const due = await tx
       .select()
       .from(bookings)
@@ -247,7 +248,7 @@ export class InventoryRepo {
         .set({ status: nextStatus(booking.status, 'expire'), updatedAt: now })
         .where(eq(bookings.id, booking.id))
       const hadRoom = booking.status === 'awaiting_payment'
-      if (hadRoom) await this.release(tx, booking.id, today)
+      if (hadRoom) await this.release(tx, booking.id, booking.checkIn) // nobody stayed
       await recordChange(tx, {
         tenantId: booking.tenantId,
         propertyId,

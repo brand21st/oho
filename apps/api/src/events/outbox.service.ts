@@ -1,11 +1,12 @@
 import type { Db } from '@easybook/db'
 import { InjectQueue } from '@nestjs/bullmq'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Queue } from 'bullmq'
 import { sql } from 'drizzle-orm'
 import { BOOKINGS_QUEUE, scheduleExpiry } from '../bookings/bookings.queue.js'
 import { CLOCK, type Clock } from '../common/clock.js'
 import { DB } from '../common/database.js'
+import { describeError } from '../common/describe-error.js'
 import { EventPublisher, type LiveEvent, propertyChannel } from './publisher.js'
 import type { ChangeEvent } from './record.js'
 
@@ -27,9 +28,19 @@ type OutboxRow = {
   payload: Omit<ChangeEvent, 'type'>
 }
 
+interface Message {
+  tenantId: string
+  propertyId: string
+  event?: LiveEvent
+  /** When to look whether the hold was paid. */
+  expiry?: { bookingId: string; endsAt: number }
+}
+
 /** Sends the changes saved with each booking. One may be sent twice, but none is lost. */
 @Injectable()
 export class OutboxService {
+  private readonly logger = new Logger('Events')
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -37,15 +48,24 @@ export class OutboxService {
     @InjectQueue(BOOKINGS_QUEUE) private readonly queue: Queue,
   ) {}
 
-  /** Sends the oldest events first. After a failure, the rest wait for the next run. */
+  /** Sends the oldest events first. When Redis fails, the rest wait for the next run. */
   async publishPending(limit: number): Promise<number> {
     let failure: unknown
     const sent = await this.db.transaction(async (tx) => {
       const rows = await tx.execute<OutboxRow>(sql`select * from claim_outbox(${limit})`)
       const ids: string[] = []
       for (const row of rows) {
+        let message: Message
         try {
-          await this.send(row)
+          message = this.read(row)
+        } catch (error) {
+          // It would fail for ever, and keep every later event of every property waiting.
+          this.logger.error(`Event ${row.id} cannot be sent: ${describeError(error)}`)
+          ids.push(row.id)
+          continue
+        }
+        try {
+          await this.send(message)
         } catch (error) {
           failure = error ?? new Error('Not sent')
           break
@@ -65,27 +85,33 @@ export class OutboxService {
     return sent
   }
 
-  private async send(row: OutboxRow): Promise<void> {
+  private read(row: OutboxRow): Message {
     const { id, tenant_id: tenantId, property_id: propertyId } = row
     const { bookingId, from, to, expiresAt } = row.payload
     const type = LIVE_TYPES[row.type]
-    if (type) {
-      const event: LiveEvent = { id, type, propertyId, bookingId, from, to }
-      await this.publisher.publish(propertyChannel(propertyId), event)
-    }
+    const message: Message = { tenantId, propertyId }
+    if (type) message.event = { id, type, propertyId, bookingId, from, to }
     if (bookingId && expiresAt) {
-      const delay = Date.parse(expiresAt) - this.clock.now().getTime()
-      // The queue waits for Redis without end, and this holds a database transaction open.
-      await within(
-        QUEUE_TIMEOUT_MS,
-        scheduleExpiry(
-          this.queue,
-          `${bookingId}-${Date.parse(expiresAt)}`,
-          { tenantId, propertyId },
-          delay,
-        ),
-      )
+      const endsAt = Date.parse(expiresAt)
+      if (Number.isNaN(endsAt)) throw new Error('The end of the hold is not a time')
+      message.expiry = { bookingId, endsAt }
     }
+    return message
+  }
+
+  private async send({ tenantId, propertyId, event, expiry }: Message): Promise<void> {
+    if (event) await this.publisher.publish(propertyChannel(propertyId), event)
+    if (!expiry) return
+    const { bookingId, endsAt } = expiry
+    const delay = endsAt - this.clock.now().getTime()
+    const job = scheduleExpiry(
+      this.queue,
+      `${bookingId}-${endsAt}`,
+      { tenantId, propertyId },
+      delay,
+    )
+    // The queue waits for Redis without end, and this holds a database transaction open.
+    await within(QUEUE_TIMEOUT_MS, job)
   }
 }
 

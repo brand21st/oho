@@ -169,7 +169,9 @@ export const previewChangeSchema = z.strictObject({
   checkOut: localDate,
   unitIds,
 })
-export const changeBookingSchema = previewChangeSchema.extend({ expectedTotalPaise: paise })
+export const changeBookingSchema = previewChangeSchema.extend({
+  expectedTotalPaise: z.int().min(0), // a total can be far above the highest price of one night
+})
 export const createBlockSchema = z.strictObject({
   unitId: idSchema,
   startsOn: localDate,

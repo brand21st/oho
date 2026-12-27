@@ -13,6 +13,8 @@ export async function startLocalDatabase(folder: string): Promise<() => Promise<
     user: 'postgres',
     password: LOCAL_DB.password,
     persistent: true,
+    // On Linux and Mac its install script makes these links, but pnpm skips such scripts.
+    autoRehydrateSymlinks: true,
     initdbFlags: ['--encoding=UTF8', '--locale=C'],
     postgresFlags: ['-c', 'listen_addresses=127.0.0.1'],
     onLog: () => {},
