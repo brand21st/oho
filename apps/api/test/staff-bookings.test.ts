@@ -394,3 +394,77 @@ test('the calendar shows rooms, stays, requests and blocks', async () => {
   expect((await calendar('2027-01-04', '2027-01-05', cleaner)).status).toBe(403)
   expect(app.api.get(LifecycleService)).toBeDefined()
 })
+
+test('choosing a room never moves the guest who has it', async () => {
+  const first = await hold(app, hotel, stay(hotel.listingId, '2027-01-07', '2027-01-08'))
+  const [taken] = await nightsOf(app, hotel, first.bookingId)
+  const wanted = room(Number(taken?.split('/')[0]))
+  const full = await create(walkIn('2027-01-07', '2027-01-08', { unitIds: [wanted] }))
+  expect(full.body.error.code).toBe('ROOM_UNAVAILABLE')
+  const block = await app.send('POST', `/api/properties/${hotel.propertyId}/blocks`, {
+    token: desk,
+    body: { unitId: wanted, startsOn: '2027-01-07', endsOn: '2027-01-08', reason: 'Painting' },
+  })
+  expect(block.body.error.code).toBe('ROOM_UNAVAILABLE')
+  expect(await nightsOf(app, hotel, first.bookingId)).toEqual([taken])
+})
+
+test('a guest who comes a day late keeps the room, or moves to later dates', async () => {
+  const { body } = await create(walkIn('2027-01-04', '2027-01-07', { unitIds: [room(0)] }))
+  app.setNow(new Date('2027-01-05T10:00:00Z'))
+  const longer = await preview(body.id, {
+    checkIn: '2027-01-04',
+    checkOut: '2027-01-08',
+    unitIds: [room(0)],
+  })
+  expect(longer.status).toBe(200)
+  const later = { checkIn: '2027-01-06', checkOut: '2027-01-09', unitIds: [room(1)] }
+  const { newQuote } = (await preview(body.id, later)).body
+  const moved = await change(body.id, { ...later, expectedTotalPaise: newQuote.totalPaise })
+  expect(moved.status).toBe(201)
+  expect(await nightsOf(app, hotel)).toEqual(['1/2027-01-06', '1/2027-01-07', '1/2027-01-08'])
+  const past = await preview(body.id, { ...later, checkIn: '2027-01-04' })
+  expect(past.body.error.code).toBe('INVALID_STAY')
+})
+
+test('a request or a hold that ran out cannot be changed', async () => {
+  const held = await create(walkIn('2027-01-07', '2027-01-08', { confirmNow: false }))
+  const wanted = { checkIn: '2027-01-07', checkOut: '2027-01-08', unitIds: [room(1)] }
+  expect((await preview(held.body.id, wanted)).status).toBe(200)
+  app.setNow(new Date(NOW.getTime() + 31 * 60_000))
+  expect((await preview(held.body.id, wanted)).body.error.code).toBe('INVALID_TRANSITION')
+  await app.db.owner
+    .update(schema.properties)
+    .set({ bookingMode: 'request' })
+    .where(eq(schema.properties.id, hotel.propertyId))
+  const asked = await hold(app, hotel, stay(hotel.listingId, '2027-01-07', '2027-01-08'))
+  expect((await preview(asked.bookingId, wanted)).body.error.code).toBe('INVALID_TRANSITION')
+})
+
+test('a change tells live screens about the old and the new dates', async () => {
+  const { body } = await create(walkIn('2027-01-07', '2027-01-08', { unitIds: [room(0)] }))
+  await change(body.id, {
+    checkIn: '2027-01-14',
+    checkOut: '2027-01-15',
+    unitIds: [room(0)],
+    expectedTotalPaise: 250000,
+  })
+  const events = await app.db.owner
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.propertyId, hotel.propertyId))
+    .orderBy(schema.outbox.seq)
+  expect(events.at(-1)).toMatchObject({
+    type: 'booking.changed',
+    payload: { bookingId: body.id, from: '2027-01-07', to: '2027-01-15' },
+  })
+  expect(JSON.stringify(events)).not.toMatch(/Asha|\+91/)
+})
+
+test('a block cannot reach further than bookings can', async () => {
+  const { status } = await app.send('POST', `/api/properties/${hotel.propertyId}/blocks`, {
+    token: desk,
+    body: { unitId: room(0), startsOn: '2027-01-07', endsOn: '9999-01-01', reason: 'Closed' },
+  })
+  expect(status).toBe(422)
+})

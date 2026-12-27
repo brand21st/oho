@@ -6,6 +6,11 @@ import { EventPublisher, type LiveEvent, propertyChannel } from './publisher.js'
 const KEEP_ALIVE_MS = 25_000 // Cloudflare closes a connection that is silent for 100 seconds
 const MAX_TIMER_MS = 2 ** 31 - 1
 const MAX_WAITING_BYTES = 256 * 1024
+const HEADERS = {
+  'content-type': 'text/event-stream; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-accel-buffering': 'no',
+}
 
 interface StreamOptions {
   propertyId: string
@@ -35,6 +40,11 @@ export class EventStreams implements OnModuleDestroy {
 
   async start(reply: FastifyReply, { propertyId, view, until }: StreamOptions): Promise<void> {
     const { raw } = reply
+    // Fastify answers HEAD here too. It asks for the headers only, so there is nothing to keep open.
+    if (reply.request.method === 'HEAD') {
+      reply.headers(HEADERS).send()
+      return
+    }
     const send = (event: LiveEvent) => {
       const data = view(event)
       if (!data) return
@@ -52,11 +62,7 @@ export class EventStreams implements OnModuleDestroy {
     reply.hijack()
     if (raw.destroyed) return unsubscribe() // the visitor left while we were subscribing
 
-    raw.writeHead(200, {
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-accel-buffering': 'no',
-    })
+    raw.writeHead(200, HEADERS)
     raw.write(': connected\n\n')
     for (const event of pending) send(event)
     deliver = send

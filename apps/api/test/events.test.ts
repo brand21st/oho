@@ -130,3 +130,25 @@ test('a quiet stream is kept open', async () => {
     vi.useRealTimers()
   }
 })
+
+test('asking only for the headers of a stream subscribes nobody', async () => {
+  const subscribe = vi.spyOn(app.api.get(EventPublisher), 'subscribe')
+  const response = await fetch(`${url}${staffPath()}`, {
+    method: 'HEAD',
+    headers: { authorization: `Bearer ${hotel.ownerToken}` },
+  })
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toMatch(/^text\/event-stream/)
+  expect(subscribe).not.toHaveBeenCalled()
+  subscribe.mockRestore()
+})
+
+test('an open stream does not keep the API from stopping', async () => {
+  const second = await startTestApp({ demo: false })
+  const other = await seedHotel(second, { units: 1 })
+  const stream = await openStream(
+    `${await second.listen()}/api/public/properties/${other.slug}/events`,
+  )
+  await second.close()
+  await stream.ended
+})
