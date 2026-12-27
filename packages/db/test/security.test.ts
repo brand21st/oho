@@ -34,6 +34,7 @@ async function fillTenant(tenant: string) {
     sql`insert into outbox (tenant_id, property_id, type, payload) values (${tenant}, ${property}, 'x', '{}')`,
     sql`insert into audit_log (tenant_id, action, entity_type, entity_id, data) values (${tenant}, 'x', 'property', ${property}, '{}')`,
     sql`insert into property_photos (tenant_id, property_id, path, alt, width, height, position) values (${tenant}, ${property}, '/x.jpg', 'x', 3, 2, 0)`,
+    sql`insert into demand_misses (tenant_id, property_id, searched_on, check_in, check_out, guests, reason) values (${tenant}, ${property}, '2027-01-04', '2027-01-07', '2027-01-08', 2, 'sold_out')`,
   ]
   for (const statement of statements) await db.owner.execute(statement)
   return { property, unit, listing, booking }
