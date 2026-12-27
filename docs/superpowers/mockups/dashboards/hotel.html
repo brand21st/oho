@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyBook: the hotel's daily screens</title>
+<link rel="stylesheet" href="./base.css">
+<style>
+input,select{font:inherit;color:inherit;background:var(--card);border:1px solid #c5cfc7;border-radius:8px;padding:8px 10px;width:100%;min-height:38px;min-width:0}
+.phone input,.phone select{min-height:44px;font-size:16px}
+input[type=radio],input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--ink);flex:none;margin:1px 0 0}
+input::placeholder{color:#6b7d73}
+.search{padding:0 10px}.search input{border:0;background:none;padding:7px 0;min-height:34px;outline:none}
+.search:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.phone .search.inpage{display:flex;max-width:none;margin-bottom:12px}
+.phone .side,.phone .top .search{display:none}
+.phone .main{scrollbar-width:none}
+.link{border:0;background:none;padding:0;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:#9db3a5;text-underline-offset:3px}
+.link:hover{text-decoration-color:var(--ink)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;background:var(--mist);white-space:nowrap}
+.tag.in{background:var(--ink);color:#fff}.tag.ok{background:var(--tint)}.tag.hold{background:var(--goldwash);box-shadow:inset 0 0 0 1px var(--gold)}
+.btn.d{color:var(--alert)}
+.btn:disabled,.btn.p:disabled{background:var(--mist);border-color:var(--mist);color:#5b6f65;cursor:not-allowed}
+.morel{display:flex;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--mist);background:none;padding:14px;text-align:left;font-weight:600}.morel:first-child{border-top:0}
+.wide{width:100%}
+/* calendar */
+.tools{display:flex;gap:8px;margin-left:auto}
+.phone .tools{width:100%;margin:6px 0 0}.phone .tools .btn{flex:1}
+.cg button.c{border-right:0;border-bottom:0;border-radius:0;background:none;cursor:pointer;color:transparent;display:grid;place-items:center;padding:0}
+.cg button.c.now{background:#f4f7f2}
+.cg button.c:hover,.cg button.c:focus-visible{background:var(--wash);color:var(--leaf)}
+.cg button.c:focus-visible{outline-offset:-2px}
+.cg .wk b{color:#7a5200}
+.desk .bk{cursor:grab;position:relative;touch-action:none}
+.desk .bk .grip{position:absolute;right:0;top:0;bottom:0;width:11px;cursor:ew-resize}
+.desk .bk .grip:after{content:"";position:absolute;right:4px;top:9px;bottom:9px;width:2px;border-radius:2px;background:currentColor;opacity:.4}
+.drag .bk{pointer-events:none}
+.bk.lift{box-shadow:0 6px 16px #0b271d4d;cursor:grabbing;z-index:3}
+.bk.bad{background:#f6dcd6!important;color:var(--alert)!important;box-shadow:inset 0 0 0 2px var(--alert)}
+/* sheet and dialog */
+.veil{position:absolute;inset:0;background:#0b271d66;z-index:3}
+.sheet{position:absolute;right:0;top:0;bottom:0;width:440px;background:var(--paper);z-index:4;display:flex;flex-direction:column;box-shadow:-12px 0 32px #0b271d33}
+.phone .sheet{width:100%}
+.sheet>header{display:flex;gap:10px;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid var(--mist)}
+.sheet>header div{flex:1;min-width:0}
+.sheet h1{font-size:21px}
+.sheet .in-s{flex:1;overflow:auto;padding:16px 18px;display:grid;gap:16px;align-content:start}
+.sheet>footer{padding:12px 18px 16px;border-top:1px solid var(--mist);background:var(--card);display:grid;gap:8px}
+.x{border:0;background:none;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none}
+.x:hover{background:var(--mist)}
+.f{display:grid;gap:5px;align-content:start;min-width:0}.f>span,legend{font-weight:600;padding:0}
+.err{color:var(--alert);font-size:13px;font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{border:0;padding:0;min-width:0}
+.opt{display:flex;gap:10px;padding:11px 12px;border:1px solid var(--mist);background:var(--card);border-radius:9px;margin-top:7px;cursor:pointer}
+.opt:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt span{flex:1}.opt b{font-weight:600}.opt.off{color:var(--leaf);cursor:default}
+.tick{display:flex;gap:10px;cursor:pointer}
+.step{display:flex;align-items:center;border:1px solid #c5cfc7;border-radius:8px;background:var(--card);height:38px}
+.phone .step{height:44px}
+.step button{border:0;background:none;width:40px;height:100%;font-size:18px}.step output{flex:1;text-align:center;font-weight:600}
+.bill{padding:12px 14px;display:grid;gap:6px}
+.bill div{display:flex;justify-content:space-between;gap:12px}
+.bill .tot{border-top:1px solid var(--mist);padding-top:8px;margin-top:2px;font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--mist)}
+.chk:first-child{border-top:0}.chk .t{flex:1}
+.chk .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--tint);flex:none}
+.chk .dot svg{width:14px;height:14px}.chk.no2 .dot{background:none;border:2px solid var(--gold)}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:400px;max-width:calc(100% - 28px);background:var(--card);border-radius:12px;z-index:6;padding:18px;display:grid;gap:12px;box-shadow:0 20px 50px #0b271d59}
+.dlg h1{font-size:19px}.dlg .acts{justify-content:flex-end}
+.v2{z-index:5}
+.toast{z-index:9}
+.filters{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none;padding:3px}
+.filters button{border:1px solid var(--mist);background:var(--card);border-radius:8px;padding:7px 12px;white-space:nowrap}
+.phone .filters button{min-height:44px}
+.filters [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+tr.k:hover td{background:var(--wash)}
+.num{text-align:right;white-space:nowrap}
+.empty{padding:22px 14px;border-top:1px solid var(--mist);color:var(--leaf)}
+.stack{display:grid;gap:16px}
+.phone .row{flex-wrap:nowrap}
+</style>
+</head>
+<body>
+<div class="review">
+  <div class="seg" role="group" aria-label="Screen size"><button data-s="desk">Computer</button><button data-s="phone">Phone</button></div>
+  <p><b>Working mockup with made-up guests.</b> Today, Calendar, Bookings, Housekeeping, Payments and New booking all work.</p>
+  <button class="pick" data-act="reset">Start over</button>
+</div>
+<div class="stage" id="stage"><div class="frame" id="frame"></div></div>
+<script>
+const I=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const ic={today:I('<path d="M4 12l8-8 8 8M6 10v10h12V10"/>'),cal:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),book:I('<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6"/>'),guest:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),bed:I('<path d="M3 19V6M3 16h18v3M21 16v-4a3 3 0 0 0-3-3H9v7"/>'),clean:I('<path d="M12 3v9M7 12h10l2 9H5zM10 21v-4M14 21v-4"/>'),pay:I('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'),rep:I('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),web:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),set:I('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),find:I('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),ok:I('<path d="M5 13l4 4L19 7"/>'),plus:I('<path d="M12 5v14M5 12h14"/>'),down:I('<path d="M7 10l5 5 5-5"/>'),msg:I('<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5h0"/>'),more:I('<path d="M5 12h0M12 12h0M19 12h0" stroke-width="3"/>'),x:I('<path d="M6 6l12 12M18 6L6 18"/>'),l:I('<path d="M14 6l-6 6 6 6"/>'),r:I('<path d="M10 6l6 6-6 6"/>')}
+const logo='<svg viewBox="0 0 22 14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 0h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7A7 7 0 0 1 7 0Zm0 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg>'
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const rs=n=>(n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN')
+const day=i=>{const d=new Date(2026,11,27+i);return{w:d.toLocaleDateString('en-GB',{weekday:'short'}),n:d.getDate(),m:d.toLocaleDateString('en-GB',{month:'short'}),we:d.getDay()>4}}
+const dt=i=>{const x=day(i);return `${x.w} ${x.n} ${x.m}`}
+const nights=n=>n+(n===1?' night':' nights')
+const rooms=[101,102,103,104,105,201,202,203,204,205,206],kind=r=>r<200?'Courtyard':'Balcony'
+const rate=(k,i)=>{const w=day(i).we;return k==='Courtyard'?(w?4100:3500):(w?4900:4100)}
+const base=(k,d,n)=>{let t=0;for(let i=d;i<d+n;i++)t+=rate(k,i);return t}
+const TAX=.05
+let B,P,dirty,need,page,size='desk',off,sheet,dlg,toast='',timer,filter,q,F,nid,lastFocus
+const roomCost=b=>b.price??base(kind(b.r),b.d,b.n)
+const extra=b=>b.x.reduce((t,x)=>t+x.a,0)
+const total=b=>Math.round((roomCost(b)+extra(b))*(1+TAX)),due=b=>['cancel','block'].includes(b.s)?0:total(b)-b.paid
+const live=b=>!['out','cancel'].includes(b.s)
+const clash=(r,d,n,id)=>B.find(b=>live(b)&&b.id!==id&&b.r===r&&b.d<d+n&&b.d+b.n>d)
+const get=id=>B.find(b=>b.id===+id)
+const lab={in:'In room',ok:'Booked',hold:'Held, not paid',out:'Checked out',cancel:'Cancelled'}
+function reset(){
+ const mk=(id,r,d,n,g,s,o={})=>({id,r,d,n,g,s,ph:'98470 1'+String(1000+id*37),src:'Website',form:true,ppl:2,x:[],paid:0,...o})
+ B=[mk(1,101,-2,2,'Meera Iyer','in'),mk(2,101,0,3,'Asha Kumar','ok',{at:'2:00 pm'}),mk(3,102,-1,3,'Farhan Ali','in'),mk(4,103,0,2,'AC repair','block'),mk(5,104,0,2,'Ravi Nair','ok',{at:'4:30 pm',form:false,src:'Phone'}),mk(6,105,-3,3,'Daniel Costa','in',{x:[{t:'Airport taxi',a:1100}]}),mk(7,105,4,3,'Priya Shah','ok'),mk(8,201,-1,2,'Sunita Rao','in',{src:'Walk-in'}),mk(9,202,0,1,'Karthik Menon','ok',{at:'6:00 pm'}),mk(10,202,2,4,'Leela Thomas','ok',{src:'Phone'}),mk(11,203,-2,5,'Joseph Mathew','in'),mk(12,204,1,2,'Vikram Singh','hold',{claim:true}),mk(13,205,3,4,'Anand Pillai','ok'),mk(14,206,2,2,'Nadia Khan','hold'),mk(15,205,-1,1,'Tara Bose','out')]
+ B.forEach(b=>{if([12,14,4].includes(b.id))return;b.paid=[5,10].includes(b.id)?Math.round(total(b)/2):b.id===6?Math.round(roomCost(b)*1.05):total(b)})
+ P=[{b:13,m:'Razorpay',a:get(13).paid,t:'9:12 am',by:'Website'},{b:8,m:'Cash',a:get(8).paid,t:'10:05 am',by:'Divya'},{b:15,m:'UPI',a:get(15).paid,t:'11:20 am',by:'Divya'}]
+ dirty=new Set([205]);nid=30
+ need=[{k:'upi',i:ic.pay,t:`Vikram Singh reports paying ${rs(total(get(12)))} by UPI`,s:'Check your bank app. Room 204 is held until 9:40 pm.',a:['Received','Not received']},{k:'req',i:ic.book,t:'Neha Gupta wants a Courtyard Room',s:`29 to 31 Dec, 2 guests, ${rs(7350)} with tax. Reply by 8:15 pm.`,a:['Approve','Decline']},{k:'msg',i:ic.msg,t:'WhatsApp message to Ravi Nair was not delivered',s:'The check-in form link has not arrived.',a:['Send again']}]
+ page='today';off=0;sheet=dlg=null;filter='now';q='';toast=''}
+const newForm=(o={})=>({d:0,n:1,ppl:2,k:'Courtyard',r:'',g:'',ph:'',src:'Walk-in',wa:false,pay:'desk',err:{},price:'',chg:false,...o})
+const leaving=()=>B.filter(b=>['in','out'].includes(b.s)&&b.d<0&&b.d+b.n===0&&b.id!==15),arriving=()=>B.filter(b=>b.d===0&&['ok','in'].includes(b.s))
+const freeTonight=()=>rooms.filter(r=>!clash(r,0,1)).length
+const occ=b=>B.find(x=>x.r===b.r&&x.s==='in'&&x.id!==b.id)
+const head=(t,s='',x='')=>`<div class="head"><h1>${t}</h1><span class="mut">${s}</span>${x}</div>`
+const name=b=>`<button class="link" data-act="open" data-id="${b.id}">${esc(b.g)}</button>`
+const dueLine=b=>due(b)>0?`<small class="due">${rs(due(b))} to collect</small>`:''
+const needs=()=>need.length?`<section class="panel needs"><header><h2>Needs your answer</h2><span>${need.length}</span></header>${need.map(n=>`<div class="row"><span class="ico">${n.i}</span><div class="t"><b>${n.t}</b><small>${n.s}</small></div><div class="acts">${n.a.map((a,i)=>`<button class="btn ${i?'':'p'}" data-act="need" data-k="${n.k}" data-a="${a}">${a}</button>`).join('')}</div></div>`).join('')}</section>`:`<section class="panel"><header><h2>Nothing needs your answer</h2></header></section>`
+
+function today(){
+ const arr=b=>{const a=b.s==='in'?`<span class="done">${ic.ok}Checked in</span>`:occ(b)?'<span class="wait">Last guest still in room</span>':dirty.has(b.r)?`<button class="btn" data-act="clean" data-r="${b.r}">Mark clean</button>`:`<button class="btn p" data-act="open" data-id="${b.id}">Check in</button>`
+  return `<div class="row"><span class="no">${b.r}</span><div class="t">${name(b)}<small>${b.at||'Today'}, ${nights(b.n)}, until ${dt(b.d+b.n)}</small>${dueLine(b)}</div>${a}</div>`}
+ const out=b=>`<div class="row"><span class="no">${b.r}</span><div class="t">${name(b)}<small>${nights(b.n)}</small>${dueLine(b)}</div>${b.s==='out'?`<span class="done">${ic.ok}Left</span>`:`<button class="btn p" data-act="open" data-id="${b.id}">Check out</button>`}</div>`
+ const tile=r=>{const i=B.find(b=>b.r===r&&b.s==='in'),a=B.find(b=>b.r===r&&b.d===0&&b.s==='ok'),x=B.find(b=>b.r===r&&b.s==='block'&&b.d<=0)
+  const[c,l]=x?['hatch','Blocked']:i?['in',i.d+i.n===0?'Leaving':'In room']:dirty.has(r)?['dirty','To clean']:a?['arr','Arriving']:['','Free'];return `<div class="room ${c}"><strong>${r}</strong>${l}</div>`}
+ return head('Sunday 27 December',freeTonight()+' rooms free tonight')+needs()+`<div class="two"><section class="panel"><header><h2>Arriving</h2><span class="mut">${arriving().length}</span></header>${arriving().map(arr).join('')}</section><section class="panel"><header><h2>Leaving</h2><span class="mut">${leaving().length}</span></header>${leaving().map(out).join('')}</section></div><section class="panel"><header><h2>Rooms now</h2></header><div class="rooms">${rooms.map(tile).join('')}</div></section>`}
+
+function calendar(){
+ const ph=size==='phone',n=ph?4:10,ds=[...Array(n)].map((_,i)=>i+off)
+ let h='<div class="h r" style="grid-area:1/1"></div>'+ds.map((d,i)=>{const x=day(d);return `<div class="h ${d?'':'now'} ${x.we?'wk':''}" style="grid-area:1/${i+2}"><span>${d?x.w:'Today'}</span><b>${x.n}</b></div>`}).join('')
+ rooms.forEach((r,ri)=>{h+=`<div class="r" style="grid-area:${ri+2}/1">${r}<small>${kind(r)}</small></div>`
+  ds.forEach((d,i)=>{h+=`<button class="c ${d?'':'now'}" data-act="cell" data-r="${r}" data-d="${d}" ${clash(r,d,1)||d<0?'tabindex="-1"':''} aria-label="Room ${r}, ${dt(d)}, new booking" style="grid-area:${ri+2}/${i+2}">${d<0||clash(r,d,1)?'':'+'}</button>`})
+  B.filter(b=>b.r===r&&b.s!=='cancel').forEach(b=>{const s=Math.max(off,b.d),e=Math.min(off+n,b.d+b.n);if(e<=s||(b.s==='out'&&off>=0))return
+   h+=`<button class="bk ${{in:'in',ok:'ok',hold:'hold',block:'hatch',out:'hatch'}[b.s]}" title="${esc(b.g)}" data-bk="${b.id}" data-act="open" data-id="${b.id}" style="grid-area:${ri+2}/${s-off+2}/auto/${e-off+2}">${esc(b.g)}${['ok','in'].includes(b.s)?'<i class="grip"></i>':''}</button>`})})
+ return head('Calendar',`${dt(off)} to ${dt(off+n-1)}`,`<div class="tools"><button class="btn" data-act="shift" data-n="${ph?-3:-7}" aria-label="Earlier">${ic.l}</button><button class="btn" data-act="shift" data-n="0">Today</button><button class="btn" data-act="shift" data-n="${ph?3:7}" aria-label="Later">${ic.r}</button></div>`)+`<section class="panel cal"><div class="cg" style="grid-template-columns:${ph?88:108}px repeat(${n},minmax(0,1fr))">${h}</div><div class="key"><span><i style="background:var(--ink)"></i>In room</span><span><i style="background:var(--tint)"></i>Booked</span><span><i style="background:var(--goldwash);box-shadow:inset 0 0 0 1.5px var(--gold)"></i>Held, not paid</span><span><i class="hatch"></i>Blocked</span></div></section><p class="mut" style="margin-top:12px">${ph?'Tap a free day to add a booking. Tap a guest to change dates or room.':'Click a free day to add a booking. Drag a guest to another room or date, or drag the right edge to change nights.'}</p>`}
+
+const sbox=c=>`<label class="search ${c}">${ic.find}<input id="q${c}" data-q aria-label="Search bookings" placeholder="Guest, phone or booking" value="${esc(q)}"></label>`
+const ref=b=>'EB-'+(2400+b.id)
+function bookings(){
+ const fs={now:['Current and coming',b=>live(b)],arr:['Arriving today',b=>b.d===0&&b.s==='ok'],in:['In room',b=>b.s==='in'],due:['To collect',b=>live(b)&&due(b)>0],past:['Past and cancelled',b=>!live(b)]}
+ const Q=q.toLowerCase().replace(/\s/g,''),L=B.filter(b=>b.s!=='block'&&(Q?(b.g+b.ph+ref(b)).toLowerCase().replace(/\s/g,'').includes(Q):fs[filter][1](b))).sort((a,b)=>a.d-b.d||a.r-b.r),ph=size==='phone'
+ const body=!L.length?`<p class="empty">${Q?'No booking matches. Check the spelling or try the phone number.':'No bookings here.'}</p>`:ph?L.map(b=>`<div class="row"><span class="no">${b.r}</span><div class="t">${name(b)}<small>${dt(b.d)}, ${nights(b.n)}</small>${dueLine(b)}</div><span class="tag ${b.s}">${lab[b.s]}</span></div>`).join(''):`<table><tr><th>Guest</th><th>Room</th><th>Arrives</th><th>Leaves</th><th>Status</th><th>Came from</th><th class="num">To collect</th></tr>${L.map(b=>`<tr class="k"><td>${name(b)}<small class="sm">${b.ph}</small></td><td>${b.r}</td><td>${dt(b.d)}</td><td>${dt(b.d+b.n)}</td><td><span class="tag ${b.s}">${lab[b.s]}</span></td><td>${b.src}</td><td class="num">${due(b)>0?rs(due(b)):b.s==='cancel'?'':'Paid'}</td></tr>`).join('')}</table>`
+ return head('Bookings',Q?`${L.length} found`:'')+(ph?sbox('inpage'):'')+(Q?'':`<div class="filters">${Object.entries(fs).map(([k,v])=>`<button data-act="filter" data-k="${k}" aria-pressed="${k===filter}">${v[0]} ${B.filter(b=>b.s!=='block'&&v[1](b)).length}</button>`).join('')}</div>`)+`<section class="panel">${body}</section>`}
+
+function cleaning(){
+ const next=r=>B.find(b=>b.r===r&&b.d===0&&b.s==='ok'),inn=r=>B.find(b=>b.r===r&&b.s==='in'),blk=r=>B.find(b=>b.r===r&&b.s==='block'&&b.d<=0)
+ const row=(r,s,a='')=>`<div class="row"><span class="no">${r}</span><div class="t"><b>${kind(r)} Room</b><small>${s}</small></div>${a}</div>`
+ const D=rooms.filter(r=>dirty.has(r)).sort((a,b)=>!!next(b)-!!next(a)),O=rooms.filter(r=>inn(r)&&inn(r).d+inn(r).n===0),S=rooms.filter(r=>inn(r)&&!O.includes(r)),X=rooms.filter(blk),R=rooms.filter(r=>!dirty.has(r)&&!inn(r)&&!blk(r))
+ const sec=(t,L,f)=>L.length?`<section class="panel"><header><h2>${t}</h2><span class="mut">${L.length}</span></header>${L.map(f).join('')}</section>`:''
+ return head('Housekeeping',D.length?`${D.length} to clean now`:'No rooms to clean now')+`<div class="two" style="margin-top:0"><div class="stack">${sec('Clean now',D,r=>row(r,next(r)?`<span class="due">Next guest at ${next(r).at||'any time today'}</span>`:'No guest tonight',`<button class="btn p" data-act="clean" data-r="${r}">Mark clean</button>`))}${sec('Guest leaving today',O,r=>row(r,next(r)?`Next guest at ${next(r).at||'any time today'}`:'No guest tonight','<span class="wait">Waiting for check-out</span>'))}${sec('Blocked',X,r=>row(r,`${blk(r).g}, until ${dt(blk(r).d+blk(r).n)}`,`<button class="btn" data-act="unblock" data-id="${blk(r).id}">Open room</button>`))}</div><div class="stack">${sec('Ready',R,r=>row(r,next(r)?`Guest arriving at ${next(r).at||'any time today'}`:'Free tonight',`<button class="btn" data-act="dirty" data-r="${r}">Needs cleaning</button>`))}${sec('Guest staying',S,r=>row(r,`Until ${dt(inn(r).d+inn(r).n)}`))}</div></div>`}
+
+function payments(){
+ const sum=f=>P.filter(f).reduce((t,p)=>t+p.a,0),L=B.filter(b=>['in','ok','out'].includes(b.s)&&due(b)>0)
+ const st=(l,v,s)=>`<div class="panel stat"><span class="mut">${l}</span><div class="big">${v}</div><small class="sm">${s}</small></div>`
+ return head('Payments and cash','Sunday 27 December')+`<div class="stats">${st('Collected today',rs(sum(()=>1)),'All methods')}${st('Cash with Divya',rs(sum(p=>p.m==='Cash'&&p.by==='Divya')),'Count this at closing')}${st('UPI and card',rs(sum(p=>p.m==='UPI'||p.m==='Card')),'At the desk')}${st('Razorpay',rs(sum(p=>p.m==='Razorpay')),'From your website')}</div>`+(need.some(n=>n.k==='upi')?`<div style="margin-bottom:16px">${(()=>{const s=need;need=s.filter(n=>n.k==='upi');const h=needs();need=s;return h})()}</div>`:'')+`<div class="two" style="margin-top:0"><section class="panel"><header><h2>Today's entries</h2></header>${P.slice().reverse().map(p=>{const i=P.indexOf(p);return `<div class="row"><div class="t">${name(get(p.b))}<small>${p.t}, ${p.m}, ${p.by}${p.rev?', reversed':''}${p.back?', correction':''}</small></div><b>${rs(p.a)}</b>${p.by==='Divya'&&!p.rev&&!p.back?`<button class="btn" data-act="askrev" data-i="${i}">Reverse</button>`:''}</div>`}).join('')}</section><section class="panel"><header><h2>Still to collect</h2><span class="mut">${rs(L.reduce((t,b)=>t+due(b),0))}</span></header>${L.map(b=>`<div class="row"><span class="no">${b.r}</span><div class="t">${name(b)}<small>${b.s==='out'?'Checked out':b.s==='in'?'In room, leaves '+dt(b.d+b.n):'Arrives '+dt(b.d)}</small></div><b>${rs(due(b))}</b></div>`).join('')||'<p class="empty">Everyone has paid.</p>'}</section></div>`}
+
+const shell=(t,s,b,f)=>`<div class="veil" data-act="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><div><h1>${esc(t)}</h1><span class="mut">${s}</span></div><button class="x" data-act="close" aria-label="Close">${ic.x}</button></header><div class="in-s">${b}</div>${f?`<footer>${f}</footer>`:''}</section>`
+const dayOpts=(sel,from=0)=>[...Array(45)].map((_,i)=>`<option value="${i+from}" ${i+from===sel?'selected':''}>${i+from?dt(i+from):'Today, '+dt(0)}</option>`).join('')
+const stepper=(k,v,l)=>`<div class="f"><span>${l}</span><div class="step"><button type="button" data-act="step" data-k="${k}" data-n="-1" aria-label="Fewer ${l.toLowerCase()}">−</button><output>${v}</output><button type="button" data-act="step" data-k="${k}" data-n="1" aria-label="More ${l.toLowerCase()}">+</button></div></div>`
+const method=`<label class="f"><span>Paid by</span><select id="method"><option>Cash</option><option>UPI</option><option>Card</option></select></label>`
+const bill=(rows,t,l='Total')=>`<div class="panel bill">${rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}<div class="tot"><span>${l}</span><span>${t}</span></div></div>`
+
+function newSheet(){
+ const fr=k=>rooms.filter(r=>kind(r)===k&&!clash(r,F.d,F.n)),L=fr(F.k);if(!L.length){const o=F.k==='Courtyard'?'Balcony':'Courtyard';if(fr(o).length)F.k=o}
+ const R=fr(F.k);if(F.r&&!R.includes(+F.r))F.r=''
+ const b=F.chg&&+F.price>0?+F.price:base(F.k,F.d,F.n),e=k=>F.err[k]?`<span class="err" id="e-${k}">${F.err[k]}</span>`:''
+ return shell('New booking',R.length?`${nights(F.n)}, leaves ${dt(F.d+F.n)}`:'',`
+ <div class="g2"><label class="f" style="grid-column:1/-1"><span>Arrives</span><select id="nd" data-f="d">${dayOpts(F.d)}</select></label>${stepper('n',F.n,'Nights')}${stepper('ppl',F.ppl,'Guests')}</div>
+ <fieldset><legend>Room</legend>${['Courtyard','Balcony'].map(k=>{const c=fr(k).length;return `<label class="opt ${c?'':'off'}"><input type="radio" name="k" id="k${k}" data-f="k" value="${k}" ${F.k===k&&c?'checked':''} ${c?'':'disabled'}><span><b>${k} Room</b><small class="sm">${c?`${c} free for these dates`:'Full for these dates'}</small></span><span style="flex:none">${rs(Math.round(base(k,F.d,F.n)*1.05))}</span></label>`}).join('')}</fieldset>
+ ${R.length?`<label class="f"><span>Room number</span><select id="nr" data-f="r"><option value="">Any free ${F.k} Room</option>${R.map(r=>`<option ${+F.r===r?'selected':''}>${r}</option>`).join('')}</select></label>`:'<p class="err">No rooms are free for all these nights. Try other dates or fewer nights.</p>'}
+ <label class="f"><span>Guest name</span><input id="ng" data-f="g" autocomplete="off" value="${esc(F.g)}">${e('g')}</label>
+ <div class="g2"><label class="f"><span>Phone</span><input id="np" data-f="ph" inputmode="tel" autocomplete="off" value="${esc(F.ph)}">${e('ph')}</label><label class="f"><span>Came by</span><select id="ns" data-f="src">${['Walk-in','Phone'].map(s=>`<option ${s===F.src?'selected':''}>${s}</option>`).join('')}</select></label></div>
+ <label class="tick"><input type="checkbox" id="nw" data-f="wa" ${F.wa?'checked':''}><span>Guest agrees to WhatsApp messages<small class="sm">Needed for the confirmation, payment link and check-in form.</small></span></label>
+ <fieldset><legend>Payment</legend><label class="opt"><input type="radio" name="pay" id="pd" data-f="pay" value="desk" ${F.pay==='desk'?'checked':''}><span><b>Pay at the desk</b><small class="sm">The booking is confirmed now.</small></span></label><label class="opt"><input type="radio" name="pay" id="pl" data-f="pay" value="link" ${F.pay==='link'?'checked':''}><span><b>Send a payment link</b><small class="sm">The room is held for 30 minutes.</small></span></label>${e('pay')}</fieldset>
+ ${F.chg?`<label class="f"><span>Room price before tax</span><input id="nc" data-f="price" inputmode="numeric" value="${esc(F.price)}">${e('price')}<small class="sm">Saved with your name.</small></label>`:''}
+ ${bill([[`${F.k} Room, ${nights(F.n)}`,rs(b)],['GST 5% (sample rate)',rs(Math.round(b*1.05)-b)]],rs(Math.round(b*1.05)))}
+ ${F.chg?'':'<button class="link" data-act="chg" style="justify-self:start">Change price</button>'}`,
+ `<button class="btn p wide" data-act="save" ${R.length?'':'disabled'}>${F.pay==='link'?'Hold room and send link':'Confirm booking'}</button>`)}
+
+function detail(b){
+ if(b.s==='block')return shell(`Room ${b.r} is blocked`,`${esc(b.g)}, until ${dt(b.d+b.n)}`,'<p>Guests cannot book this room on these dates.</p>',`<button class="btn wide" data-act="unblock" data-id="${b.id}">Open room</button>`)
+ const D=due(b),arr=b.s==='ok'&&b.d===0,lv=b.s==='in'&&b.d+b.n<=0,o=occ(b),bad=dirty.has(b.r)
+ const ck=(ok,t,a='')=>`<div class="chk ${ok?'':'no2'}"><span class="dot">${ok?ic.ok:''}</span><span class="t">${t}</span>${a}</div>`
+ const list=arr?`<section><h2 style="margin-bottom:8px">Before check-in</h2><div class="panel">${ck(!o&&!bad,o?`${esc(o.g)} is still in room ${b.r}`:bad?`Room ${b.r} needs cleaning`:`Room ${b.r} is ready`,o?`<button class="btn" data-act="open" data-id="${o.id}">See guest</button>`:bad?`<button class="btn" data-act="clean" data-r="${b.r}">Mark clean</button>`:'')}${ck(b.form,b.form?'Check-in form and ID received':'Check-in form and ID missing',b.form?'':`<button class="btn" data-act="form" data-id="${b.id}">Fill in here</button>`)}${ck(D<=0,D>0?`${rs(D)} to collect`:'Fully paid')}</div></section>`:''
+ const rows=[[`Room, ${nights(b.n)}`,rs(roomCost(b))],...b.x.map(x=>[esc(x.t),rs(x.a)]),['GST 5% (sample rate)',rs(total(b)-roomCost(b)-extra(b))],['Total',rs(total(b))],['Paid',rs(b.paid)]]
+ const body=`<div><span class="tag ${b.s}">${lab[b.s]}</span></div>
+ ${b.s==='hold'?`<p>${b.claim?`The guest reports paying ${rs(D)} by UPI. Check your bank app, then answer below.`:'The payment link has been sent. The room opens again in 18 minutes if it is not paid.'}</p>`:''}${list}
+ <div class="panel bill"><div><span class="mut">Arrives</span><span>${dt(b.d)}</span></div><div><span class="mut">Leaves</span><span>${dt(b.d+b.n)}</span></div><div><span class="mut">Guests</span><span>${b.ppl}</span></div><div><span class="mut">Phone</span><span>${esc(b.ph)||'Not given'}</span></div><div><span class="mut">Booked by</span><span>${b.src}, ${ref(b)}</span></div></div>
+ <section><h2 style="margin-bottom:8px">Bill</h2>${bill(rows,D>0?rs(D):D<0?rs(-D):rs(0),D<0?'To give back':'To collect')}</section>
+ ${b.s==='in'?`<form class="g2" data-add="${b.id}" style="grid-template-columns:1fr 92px auto;align-items:end;gap:8px"><label class="f"><span>Add a charge</span><select id="xt"><option>Laundry</option><option>Food</option><option>Airport taxi</option><option>Damage</option></select></label><label class="f"><span>Amount</span><input id="xa" inputmode="numeric" autocomplete="off"></label><button class="btn">Add</button></form>`:''}
+ ${D>0&&(arr||b.s==='in')?method:''}
+ ${['ok','in'].includes(b.s)?`<div class="acts" style="flex-wrap:wrap"><button class="btn" data-act="change" data-id="${b.id}">Change dates or room</button>${b.s==='ok'?`<button class="btn d" data-act="askcancel" data-id="${b.id}">Cancel booking</button>`:''}</div>`:''}`
+ let f=''
+ if(arr){const stop=o||bad||!b.form;f=`<button class="btn p wide" data-act="in" data-id="${b.id}" ${stop?'disabled':''}>${D>0?`Collect ${rs(D)} and check in`:'Check in'}</button>${D>0&&!stop?`<button class="btn wide" data-act="inlater" data-id="${b.id}">Check in, collect later</button>`:''}${stop?`<span class="sm" style="text-align:center">${o?'The last guest must check out first.':bad?'Clean the room first.':'Add the check-in form first.'}</span>`:''}`}
+ if(b.s==='in')f=lv?`<button class="btn p wide" data-act="out" data-id="${b.id}">${D>0?`Collect ${rs(D)} and check out`:'Check out'}</button><span class="sm" style="text-align:center">The final invoice is made at check-out.</span>`:D>0?`<button class="btn p wide" data-act="collect" data-id="${b.id}">Collect ${rs(D)}</button>`:''
+ if(b.s==='hold')f=b.claim?`<div class="g2"><button class="btn p" data-act="need" data-k="upi" data-a="Received">Received</button><button class="btn" data-act="need" data-k="upi" data-a="Not received">Not received</button></div>`:`<div class="g2"><button class="btn p" data-act="resend">Send link again</button><button class="btn" data-act="release" data-id="${b.id}">Release room</button></div>`
+ return shell(b.g,`Room ${b.r}, ${kind(b.r)}`,body,f)}
+
+function dialog(){const box=(t,b,a)=>`<div class="veil v2" data-act="closed"></div><section class="dlg" role="alertdialog" aria-modal="true" aria-label="${esc(t)}"><h1>${esc(t)}</h1>${b}<div class="acts">${a}</div></section>`,no=(t='Keep as it is')=>`<button class="btn" data-act="closed">${t}</button>`
+ const b=get(dlg.id)
+ if(dlg.k==='move'){const c={...b,r:dlg.r,d:dlg.d,n:dlg.n},x=clash(c.r,c.d,c.n,b.id),diff=total({...c,price:kind(c.r)===kind(b.r)&&c.n===b.n&&b.price!=null?b.price:undefined})-total(b)
+  const form=dlg.form?`<div class="g2"><label class="f" style="grid-column:1/-1"><span>Arrives</span><select id="md" data-m="d" ${b.s==='in'?'disabled':''}>${b.s==='in'?`<option>${dt(b.d)}</option>`:dayOpts(dlg.d)}</select></label><label class="f"><span>Room</span><select id="mr" data-m="r">${rooms.map(r=>`<option value="${r}" ${r===dlg.r?'selected':''}>${r}, ${kind(r)}</option>`).join('')}</select></label><label class="f"><span>Nights</span><select id="mn" data-m="n">${[...Array(14)].map((_,i)=>`<option ${i+1===dlg.n?'selected':''}>${i+1}</option>`).join('')}</select></label></div>`:''
+  const same=c.r===b.r&&c.d===b.d&&c.n===b.n
+  return box(dlg.form?`Change ${b.g}'s booking`:`Change ${b.g}'s booking?`,`${form}${x?`<p class="err">Room ${c.r} is taken by ${esc(x.g)} on those dates.</p>`:`<p>Room ${c.r}, ${dt(c.d)} to ${dt(c.d+c.n)}, ${nights(c.n)}.</p><p><b>${same?'Nothing has changed yet.':diff>0?`${rs(diff)} more with tax, added to the bill.`:diff<0?`${rs(-diff)} less with tax, taken off the bill.`:'The price stays the same.'}</b></p>`}`,no()+`<button class="btn p" data-act="domove" ${x||same?'disabled':''}>Change booking</button>`)}
+ if(dlg.k==='cancel'){const keep=b.d>=1?0:Math.min(b.paid,Math.round(rate(kind(b.r),b.d)*1.05));return box(`Cancel ${b.g}'s booking?`,`<p>Room ${b.r} opens for ${dt(b.d)} to ${dt(b.d+b.n)}.</p><p><b>${b.paid-keep>0?`Refund due to guest: ${rs(b.paid-keep)}.`:'No refund is due.'}</b>${keep?` The first night, ${rs(keep)}, is kept under your cancellation rule.`:' Your rule allows free cancellation until 1 day before.'}</p>`,no('Keep booking')+`<button class="btn d" data-act="docancel">Cancel booking</button>`)}
+ const p=P[dlg.i];return box(`Reverse ${rs(p.a)}?`,`<p>${esc(get(p.b).g)}'s ${p.m} entry stays in the list, with a correction under your name. The amount goes back to "Still to collect".</p>`,no('Keep entry')+'<button class="btn d" data-act="dorev">Reverse entry</button>')}
+
+const nav=[['today','Today',ic.today],['calendar','Calendar',ic.cal],['bookings','Bookings',ic.book],['','Guests',ic.guest],['','Rooms & prices',ic.bed],['cleaning','Housekeeping',ic.clean],['payments','Payments & cash',ic.pay],['','Reports',ic.rep],['','Website',ic.web]]
+const more=()=>head('More')+`<section class="panel">${[...nav.filter(n=>!['today','calendar','bookings','cleaning'].includes(n[0])),['','Settings',ic.set]].map(n=>`<button class="morel" data-act="go" data-k="${n[0]}" data-n="${n[1]}">${n[2]}${n[1]}</button>`).join('')}</section>`
+let prev=''
+function draw(){
+ const f=document.getElementById('frame'),A=document.activeElement,aid=A?.id,sel=A?.selectionStart,key=page+sheet+!!dlg+size,same=key===prev,ms=f.querySelector('.main')?.scrollTop||0,ss=f.querySelector('.in-s')?.scrollTop||0,pp=f.dataset.p
+ const N=(k,n,i,c='nav')=>`<button class="${c} ${k===page?'on':''}" ${k===page?'aria-current="page"':''} data-act="go" data-k="${k}" data-n="${n}">${i}<span>${n}</span></button>`
+ f.className='frame '+size;f.dataset.p=page
+ f.innerHTML=`<nav class="side"><div class="brand">${logo}EasyBook</div>${nav.map(n=>N(...n)).join('')}<span class="gap"></span>${N('','Settings',ic.set)}</nav><div class="body"><div class="top"><button class="prop" data-act="go" data-k="" data-n="Switching property">Hotel Ochre ${ic.down}</button>${sbox('')}<span class="gap"></span><button class="btn p" data-act="new">${ic.plus}New booking</button></div><main class="main">${{today,calendar,bookings,cleaning,payments,more}[page]()}</main></div><nav class="tabs">${[['today','Today',ic.today],['calendar','Calendar',ic.cal],['bookings','Bookings',ic.book],['cleaning','Cleaning',ic.clean],['more','More',ic.more]].map(n=>N(...n,'')).join('')}</nav>${sheet==='new'?newSheet():sheet?detail(get(sheet)):''}${dlg?dialog():''}${toast?`<div class="toast" role="status">${toast}</div>`:''}`
+ if(pp===page)f.querySelector('.main').scrollTop=ms
+ if(same&&f.querySelector('.in-s'))f.querySelector('.in-s').scrollTop=ss
+ f.style.zoom=size==='desk'?Math.min(1,(document.getElementById('stage').clientWidth-28)/1280):1
+ document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===size))
+ const back=aid&&document.getElementById(aid);if(back){back.focus({preventScroll:true});try{back.setSelectionRange(sel,sel)}catch{}}
+ else if(!same&&(dlg||sheet))f.querySelector(dlg?'.dlg select:not(:disabled),.dlg button':'.sheet .x').focus({preventScroll:true})
+ prev=key}
+function say(t){toast=esc(t);clearTimeout(timer);timer=setTimeout(()=>{toast='';document.querySelector('.toast')?.remove()},3200)}
+function take(b){const a=due(b);if(a<=0)return'';const m=document.getElementById('method')?.value||'Cash';b.paid+=a;P.push({b:b.id,m,a,t:'Just now',by:'Divya'});return `, ${rs(a)} taken by ${m==='Cash'?'cash':m==='Card'?'card':m}`}
+const close=()=>{sheet=dlg=null}
+function save(){const e=F.err={},R=rooms.filter(r=>kind(r)===F.k&&!clash(r,F.d,F.n)),dig=F.ph.replace(/\D/g,'')
+ if(!F.g.trim())e.g='Enter the guest\'s name.'
+ if((F.pay==='link'||F.wa)&&dig.length<10)e.ph='Enter a 10-digit number for WhatsApp.'
+ if(F.pay==='link'&&!F.wa)e.pay='The guest must agree to WhatsApp messages to get a link.'
+ if(F.chg&&!(+F.price>0))e.price='Enter a price in rupees.'
+ if(Object.keys(e).length){draw();document.getElementById({g:'ng',ph:'np',pay:'nw',price:'nc'}[Object.keys(e)[0]]).focus();return}
+ const b={id:nid++,r:+F.r||R.find(r=>!dirty.has(r)&&!occ({r,id:0}))||R[0],d:F.d,n:F.n,g:F.g.trim(),s:F.pay==='link'?'hold':'ok',ph:F.ph,src:F.src,form:false,ppl:F.ppl,x:[],paid:0,...(F.chg?{price:+F.price}:{})}
+ B.push(b);sheet=b.id;say(b.s==='hold'?`Room ${b.r} is held. Payment link sent`:`Booked. ${b.g} has room ${b.r}`);draw()}
+const act={
+ reset(){reset()},close,closed(){dlg=null},
+ go(d){if(!d.k)return say(d.n+' comes later');page=d.k;close();if(page!=='bookings')q=''},
+ new(){F=newForm();sheet='new'},chg(){F.chg=true;F.price=String(base(F.k,F.d,F.n))},save,
+ cell(d){const r=+d.r,i=+d.d;if(i<0||clash(r,i,1))return;F=newForm({d:i,k:kind(r),r:String(r),src:i?'Phone':'Walk-in'});sheet='new'},
+ step(d){F[d.k]=Math.max(1,Math.min(d.k==='n'?30:4,F[d.k]+ +d.n))},
+ shift(d){off=+d.n?off+ +d.n:0},filter(d){filter=d.k},
+ open(d){sheet=+d.id;dlg=null},
+ clean(d){dirty.delete(+d.r);say(`Room ${d.r} is ready`)},dirty(d){dirty.add(+d.r);say(`Room ${d.r} added to the cleaning list`)},
+ unblock(d){const b=get(d.id);B=B.filter(x=>x!==b);close();say(`Room ${b.r} can be booked again`)},
+ form(d){get(d.id).form=true;need=need.filter(n=>!(n.k==='msg'&&+d.id===5));say('Form and ID saved (form screen comes later)')},
+ in(d){const b=get(d.id),t=take(b);b.s='in';sheet=null;say(`${b.g} checked in to ${b.r}${t}`)},
+ inlater(d){const b=get(d.id);b.s='in';sheet=null;say(`${b.g} checked in, ${rs(due(b))} to collect`)},
+ out(d){const b=get(d.id),t=take(b);b.s='out';dirty.add(b.r);sheet=null;say(`${b.g} checked out${t}. Room ${b.r} needs cleaning`)},
+ collect(d){const b=get(d.id);say(b.g+take(b))},
+ resend(){say('Payment link sent again')},release(d){const b=get(d.id);b.s='cancel';sheet=null;say(`Room ${b.r} is free again`)},
+ change(d){const b=get(d.id);dlg={k:'move',id:b.id,r:b.r,d:b.d,n:b.n,form:true}},
+ domove(){const b=get(dlg.id);if(kind(dlg.r)!==kind(b.r)||dlg.n!==b.n)delete b.price;if(b.s==='in'&&dlg.r!==b.r)dirty.add(b.r);Object.assign(b,{r:dlg.r,d:dlg.d,n:dlg.n});dlg=null;say(`${b.g}: room ${b.r}, ${dt(b.d)} to ${dt(b.d+b.n)}`)},
+ askcancel(d){dlg={k:'cancel',id:+d.id}},docancel(){const b=get(dlg.id);b.s='cancel';close();say(`${b.g}'s booking is cancelled`)},
+ askrev(d){dlg={k:'rev',i:+d.i}},dorev(){const p=P[dlg.i];p.rev=true;P.push({...p,rev:false,back:true,a:-p.a,t:'Just now'});get(p.b).paid-=p.a;dlg=null;say('Entry reversed')},
+ need(d){need=need.filter(n=>n.k!==d.k);const v=get(12)
+  if(d.k==='upi'){if(sheet===12)sheet=null;v.claim=false;if(d.a==='Received'){P.push({b:12,m:'UPI',a:due(v),t:'Just now',by:'Divya'});v.paid=total(v);v.s='ok';say('Vikram Singh is confirmed')}else{v.s='cancel';say('Room 204 is free again. The guest has been told')}}
+  else if(d.k==='req'){const r=rooms.find(r=>kind(r)==='Courtyard'&&!clash(r,2,2));if(d.a==='Decline')say('Request declined. The guest has been told');else if(!r)say('No Courtyard Room is free on those dates');else{B.push({id:nid++,r,d:2,n:2,g:'Neha Gupta',s:'hold',ph:'98470 12210',src:'Website',form:false,ppl:2,x:[],paid:0});say(`Room ${r} is held. Payment link sent`)}}
+  else say('Message sent again')}}
+let skip=false
+document.addEventListener('click',e=>{if(skip){skip=false;return}
+ const s=e.target.closest('[data-s]');if(s){size=s.dataset.s;off=0;if(page==='more')page='today';return draw()}
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;act[b.dataset.act](b.dataset);if(b.dataset.act!=='save')draw()})
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.q!==undefined){q=t.value;if(page!=='bookings'){page='bookings';close()}draw()}else if(t.dataset.f&&t.type!=='radio'&&t.type!=='checkbox'&&t.tagName!=='SELECT')F[t.dataset.f]=t.value})
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.m){dlg[t.dataset.m]=+t.value;draw()}else if(t.dataset.f&&(t.tagName==='SELECT'||['radio','checkbox'].includes(t.type))){F[t.dataset.f]=t.type==='checkbox'?t.checked:t.dataset.f==='d'?+t.value:t.value;F.err={};draw()}})
+document.addEventListener('submit',e=>{e.preventDefault();const b=get(e.target.dataset.add),a=+document.getElementById('xa').value;if(!(a>0)){say('Enter an amount in rupees');return draw()}b.x.push({t:document.getElementById('xt').value,a});document.getElementById('xa').value='';say('Charge added to the bill');draw()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(dlg||sheet)){dlg?dlg=null:sheet=null;draw()}})
+// drag on the calendar, computer size only
+let g=null
+const cellAt=(x,y)=>document.elementsFromPoint(x,y).find(n=>n.matches?.('.cg button.c'))
+document.addEventListener('pointerdown',e=>{skip=false;const k=e.target.closest('[data-bk]');if(!k||size!=='desk'||e.button)return;const b=get(k.dataset.bk);if(!['ok','in'].includes(b.s))return
+ const c=cellAt(e.clientX,e.clientY);if(c)g={b,k,x:e.clientX,y:e.clientY,d0:+c.dataset.d,edge:!!e.target.closest('.grip'),on:false,to:null}})
+document.addEventListener('pointermove',e=>{if(!g)return;if(!g.on){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.on=true;g.k.classList.add('lift');g.k.closest('.cg').classList.add('drag')}
+ e.preventDefault();const c=cellAt(e.clientX,e.clientY);if(!c)return;const v=+c.dataset.d-g.d0,b=g.b,t=g.edge?{r:b.r,d:b.d,n:Math.max(1,b.n+v)}:{r:+c.dataset.r,d:b.s==='in'?b.d:Math.max(0,b.d+v),n:b.n}
+ g.to=t;const s=Math.max(off,t.d),en=Math.min(off+10,t.d+t.n);if(en>s)g.k.style.gridArea=`${rooms.indexOf(t.r)+2}/${s-off+2}/auto/${en-off+2}`;g.k.classList.toggle('bad',!!clash(t.r,t.d,t.n,b.id))})
+document.addEventListener('pointerup',()=>{if(!g)return;const{on,to,b}=g;g=null;if(!on)return;skip=true;setTimeout(()=>skip=false,50)
+ if(to&&(to.r!==b.r||to.d!==b.d||to.n!==b.n)){const x=clash(to.r,to.d,to.n,b.id);if(x)say(`Not moved. Room ${to.r} is taken by ${x.g} then`);else dlg={k:'move',id:b.id,...to}}draw()})
+document.addEventListener('pointercancel',()=>{if(g){g=null;draw()}})
+addEventListener('resize',draw)
+reset();draw()
+</script>
+</body>
+</html>

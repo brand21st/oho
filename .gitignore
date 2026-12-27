@@ -6,3 +6,8 @@ coverage/
 .env*
 !.env.example
 *.log
+.data/
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo

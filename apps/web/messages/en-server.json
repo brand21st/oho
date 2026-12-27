@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "title": "{brand}: hotels, resorts and homestays in India",
+    "description": "Find independent hotels, resorts and homestays across India.",
+    "stayTitle": "{name}, {city}"
+  },
+  "why": {
+    "title": "Why book on EasyBook",
+    "points": [
+      {
+        "title": "No commission",
+        "body": "Owners pay EasyBook nothing per booking, so nothing is added to your price to cover it."
+      },
+      {
+        "title": "Every place is checked",
+        "body": "We look at each property before its page goes live."
+      },
+      {
+        "title": "You deal with the owner",
+        "body": "The people who run the place set the price, answer you and open the door."
+      }
+    ]
+  },
+  "footer": {
+    "explore": "Explore",
+    "rights": "© {year} {brand}",
+    "locale": "English (India), prices in rupees"
+  },
+  "notFound": {
+    "title": "This page is not here",
+    "body": "The link may be old, or the place may have stopped listing.",
+    "action": "See all stays"
+  },
+  "categoryRows": {
+    "sea_view": "Wake up by the sea",
+    "mountain_view": "Up in the hills",
+    "water_view": "By the water",
+    "pool": "Stays with a pool",
+    "heritage": "Heritage houses",
+    "garden": "Stays with a garden"
+  },
+  "stay": {
+    "times": "Arriving and leaving",
+    "similar": "More stays like this"
+  },
+  "places": {
+    "title": "Places to visit in {city}",
+    "note": "Press a place to see it on Google Maps.",
+    "newTab": "(opens in a new tab)"
+  }
+}

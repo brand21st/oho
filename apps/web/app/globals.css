@@ -1,0 +1,534 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #12372a;
+  --color-ink-deep: #0b271d;
+  --color-paper: #fbfaf5;
+  --color-white: #ffffff;
+  --color-marigold: #e8a317;
+  --color-leaf: #4b6358;
+  --color-mist: #e3e8e1;
+  --color-alert: #9b2c1b;
+
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+
+  --font-display: var(--face-display), var(--face-rupee), system-ui, sans-serif;
+  --font-sans: var(--face-body), var(--face-rupee), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6.5rem; /* keeps focused links clear of the search bar */
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+/* One photo of a stay's gallery: a full slide on phones, a tile in the block on wider screens. */
+@utility photo-button {
+  position: relative;
+  background: var(--color-mist);
+  &:focus-visible {
+    outline: 4px solid var(--color-marigold);
+    outline-offset: -4px;
+  }
+  @media (max-width: 39.99rem) {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    scroll-snap-align: center;
+  }
+}
+@utility scroll-row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-row {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The usual price is crossed out after the price has appeared. */
+@utility price-struck {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 52% / 100% 2px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: strike 350ms 500ms ease-out backwards;
+  }
+}
+@keyframes strike {
+  from {
+    background-size: 0 2px;
+  }
+}
+
+@utility filter-check {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid var(--color-leaf);
+  border-radius: 0.4rem;
+  background: var(--color-white);
+  &::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--color-marigold);
+    clip-path: polygon(14% 44%, 0 60%, 38% 96%, 100% 20%, 84% 6%, 37% 66%);
+    transform: scale(0);
+  }
+  &:checked {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+  }
+  &:checked::before {
+    transform: scale(1);
+  }
+  &:disabled {
+    border-color: var(--color-mist);
+    background: var(--color-mist);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms;
+    &::before {
+      transition: transform 350ms var(--ease-spring);
+    }
+  }
+}
+
+@utility filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-mist);
+  font-weight: 500;
+  &:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* Two range inputs share one track, so only their handles take the pointer. */
+@utility range-end {
+  position: absolute;
+  inset-inline: 0;
+  top: -1.25rem;
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    cursor: grab;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-white);
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+  &::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: grab;
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-white);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  &:focus-visible::-moz-range-thumb {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  @media (pointer: coarse) {
+    &::-webkit-slider-thumb {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+    &::-moz-range-thumb {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+  }
+}
+
+@utility filter-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-mist) transparent;
+}
+
+.filter-sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: 92dvh;
+  max-height: none;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  &::backdrop {
+    background: rgb(11 39 29 / 0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+}
+/* The calendar: a sheet from below on phones, under its field on wider screens. */
+.date-dialog {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-white);
+  color: var(--color-ink);
+  &::backdrop {
+    background: rgb(11 39 29 / 0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 160ms;
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+  @media (min-width: 48rem) {
+    inset: var(--top, 0) auto auto var(--left, 0);
+    margin: 0;
+    width: fit-content;
+    border-radius: 0.75rem;
+    box-shadow: 0 24px 60px -16px rgb(11 39 29 / 0.5);
+    &::backdrop {
+      background: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @starting-style {
+        translate: 0 -0.5rem;
+        opacity: 0;
+      }
+    }
+  }
+}
+html:has(:is(.filter-sheet, .date-dialog)[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable; /* the page keeps its width without its scrollbar */
+}
+
+/* Photos ease into place with the scroll. Browsers without scroll timelines show them still. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .card-timeline {
+      view-timeline: --card block;
+    }
+    .photo-settle {
+      animation: settle linear both;
+      animation-timeline: --card;
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.18);
+  }
+}
+/* The home page: seven tidy columns at most, and the start of the next card on phones. */
+@utility tile-row {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  grid-auto-columns: calc((100% - 1.5rem) / 2.15);
+  @media (min-width: 40rem) {
+    grid-auto-columns: calc((100% - 2.25rem) / 3.4);
+  }
+  @media (min-width: 64rem) {
+    grid-auto-columns: calc((100% - 3rem) / 5);
+  }
+  @media (min-width: 80rem) {
+    grid-auto-columns: calc((100% - 3.75rem) / 6);
+  }
+  @media (min-width: 88rem) {
+    grid-auto-columns: calc((100% - 4.5rem) / 7);
+  }
+}
+@utility heart-saved {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pop 400ms var(--ease-spring);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+@utility pill {
+  border: 1px solid var(--color-mist);
+  border-radius: 9999px;
+  box-shadow: 0 6px 20px -4px rgb(11 39 29 / 0.18);
+}
+.suggest-panel {
+  margin-inline: -0.75rem;
+  padding-top: 0.5rem;
+  ul {
+    max-height: min(22rem, 40dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  @media (min-width: 64rem) {
+    position: absolute;
+    top: calc(100% + 0.75rem);
+    left: 0;
+    width: 25rem;
+    margin: 0;
+    padding: 1rem;
+    border-radius: 1.75rem;
+    background: var(--color-white);
+    box-shadow: 0 16px 48px -8px rgb(11 39 29 / 0.35);
+    ul {
+      max-height: min(24rem, 50dvh);
+    }
+  }
+}
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  @media (min-width: 64rem) {
+    height: 11rem;
+    pointer-events: none;
+  }
+}
+.home-header-bar {
+  border-bottom: 1px solid var(--color-mist);
+  background: var(--color-white);
+  pointer-events: auto;
+}
+.home-header-grid {
+  display: grid;
+  grid-template: "brand search" auto "tabs tabs" auto / auto 1fr;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.75rem 0.5rem;
+  @media (min-width: 64rem) {
+    grid-template: "brand tabs saved" 5rem "search search search" auto / 1fr auto 1fr;
+    gap: 0;
+    padding-block: 0 1.5rem;
+  }
+}
+.home-header:has([data-open]) .home-header-grid {
+  @media (max-width: 63.99rem) {
+    grid-template: "search" auto "tabs" auto / minmax(0, 1fr);
+    > :first-child {
+      display: none;
+    }
+  }
+}
+.home-search {
+  @media (min-width: 64rem) {
+    width: 56rem;
+    max-width: 100%;
+    margin-inline: auto;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: grow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+}
+@keyframes grow {
+  from {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+}
+.home-header[data-compact="true"]:not(:has([data-open])) {
+  @media (min-width: 64rem) {
+    .home-header-grid {
+      grid-template: "brand search saved" 5rem / 1fr auto 1fr;
+      padding-block: 0;
+    }
+    .home-tabs {
+      display: none;
+    }
+    .home-search {
+      width: 22rem;
+      animation-name: shrink;
+    }
+  }
+}
+@keyframes shrink {
+  from {
+    transform: scale(1.08);
+    opacity: 0.4;
+  }
+}
+.home-tabs {
+  display: flex;
+  min-width: 0;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding: 0.25rem 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  @media (min-width: 64rem) {
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+.home-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--color-mist);
+  border-radius: 9999px;
+  font-weight: 500;
+  color: var(--color-leaf);
+  &[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  @media (min-width: 64rem) {
+    min-height: 3.25rem;
+    padding-inline: 0.25rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    &:hover {
+      color: var(--color-ink);
+    }
+    &[aria-pressed="true"] {
+      border-color: var(--color-ink);
+      background: none;
+      color: var(--color-ink);
+    }
+  }
+}
+
+/* Between pages and filters: a card's photo grows into the stay's page, and results glide. */
+.search-dock {
+  view-transition-name: search-dock;
+}
+::view-transition-group(search-dock) {
+  z-index: 10;
+}
+/* These stay above the results while those glide to their new places. */
+.list-header {
+  view-transition-name: list-header;
+}
+.filter-button {
+  view-transition-name: filter-button;
+}
+.filter-sheet[open] {
+  view-transition-name: filter-sheet;
+}
+::view-transition-group(list-header) {
+  z-index: 9;
+}
+::view-transition-group(filter-button) {
+  z-index: 11;
+}
+::view-transition-group(filter-sheet) {
+  z-index: 12;
+}
+/* Someone picking several filters in a row must not wait for the glide. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.stay-photo) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(.stay-photo),
+::view-transition-new(.stay-photo) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-group(.stay-card) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": ["tsconfig.base.json", "vitest.shared.ts", "biome.json", ".gitignore"],
+  // Read only by "pnpm dev", which Turborepo does not run.
+  "globalPassThroughEnv": ["REDIS_URL", "PORT", "WEB_PORT"],
+  "tasks": {
+    // Runs nothing. Tests and type checks read dependencies' source, so this makes a change in a
+    // dependency invalidate their cache without making them wait for its tasks.
+    "transit": { "dependsOn": ["^transit"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "test": { "dependsOn": ["transit"] },
+    "e2e": { "dependsOn": ["build"], "cache": false },
+    "typecheck": { "dependsOn": ["transit"] },
+    "lint": {}
+  }
+}
