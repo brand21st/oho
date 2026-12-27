@@ -131,6 +131,17 @@ test('listing answers contain no price, tenant or owner', async () => {
   expect(cards[0]).toMatchObject({ isDemo: true, photos: expect.any(Array) })
 })
 
+test('a stay has all its photos by space, and a card only the first few', async () => {
+  const { body } = await app.get('/api/public/stays/the-blue-house-wayanad')
+  expect(body.photos).toHaveLength(10)
+  expect(body.spaces[0]).toEqual({
+    name: 'Bedrooms',
+    details: expect.any(String),
+    photos: [1, 3, 5],
+  })
+  for (const card of await list()) expect(card.photos).toHaveLength(5)
+})
+
 test('prices match the listed stays and are never cached by browsers', async () => {
   const { body, headers } = await app.get('/api/public/stays/prices?where=wayanad')
   expect(headers['cache-control']).toBe('no-store')

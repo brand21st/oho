@@ -15,7 +15,7 @@ import { RememberStay } from '@/components/stays/remember-stay'
 import { RoomDates } from '@/components/stays/room-dates'
 import { SaveButton } from '@/components/stays/save-button'
 import { getStay } from '@/lib/api'
-import { parseSearch, searchDates, staysPath } from '@/lib/search'
+import { parseSearch, photosPath, searchDates, staysPath } from '@/lib/search'
 import { serverText } from '@/lib/server-text'
 import { placeText, roomSleepsText } from '@/lib/stay-text'
 import { fill, text } from '@/lib/text'
@@ -72,7 +72,11 @@ export default async function StayPage({ params, searchParams }: Props) {
           </div>
           <SaveButton words stay={tile} />
         </div>
-        <Gallery photos={photos} name={name} slug={slug} />
+        <Gallery
+          photos={photos}
+          slug={slug}
+          href={photosPath(slug, { guests, checkIn, checkOut })}
+        />
         <CountView slug={slug} />
         <RememberStay stay={tile} />
 

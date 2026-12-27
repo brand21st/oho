@@ -44,6 +44,7 @@ async function snapshot() {
     'listing_units',
     'rate_plans',
     'property_photos',
+    'photo_spaces',
   ]
   const ids: Record<string, string[]> = {}
   for (const table of tables) {
@@ -89,6 +90,40 @@ test('seeding again keeps the same rows', async () => {
   const before = await snapshot()
   await seedDemo(db.owner, TODAY)
   expect(await snapshot()).toEqual(before)
+})
+
+test('photos are sorted into the spaces of their own property', async () => {
+  type Space = { name: string; details: string; photos: number[] }
+  const slug = 'the-blue-house-wayanad'
+  const spaces = async () => [
+    ...(await db.app.execute<Space>(sql`select * from public_stay_spaces(${slug})`)),
+  ]
+  const before = await spaces()
+  const names = before.map((space) => space.name)
+  expect(names).toEqual(['Bedrooms', 'Sitting corner', 'Veranda', 'Garden', 'Outside'])
+  expect(before[0]?.photos).toHaveLength(3)
+  expect(before.at(-1)?.photos).toEqual([0]) // the cover
+
+  const ofProperty = (value: string) =>
+    sql`property_id = (select id from properties where slug = ${value})`
+  await expect(
+    db.owner.execute(sql`update property_photos set space_id =
+      (select id from photo_spaces where name = 'Garden' and ${ofProperty('jal-bagh')})
+      where ${ofProperty(slug)}`),
+  ).rejects.toThrow()
+
+  await db.owner.execute(
+    sql`delete from photo_spaces where name = 'Bedrooms' and ${ofProperty(slug)}`,
+  )
+  expect((await spaces()).map((space) => space.name)).toEqual(names.slice(1))
+  const photos = (await stays()).find((stay) => stay.slug === slug)?.photos
+  expect(photos, 'photos stay when their space goes').toHaveLength(10)
+
+  await db.owner.execute(sql`update properties set status = 'suspended' where slug = ${slug}`)
+  expect(await spaces()).toEqual([])
+  await db.owner.execute(sql`update properties set status = 'published' where slug = ${slug}`)
+  await seedDemo(db.owner, TODAY)
+  expect(await spaces()).toEqual(before)
 })
 
 test('a category finds the stays that list it', async () => {

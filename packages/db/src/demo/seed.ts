@@ -10,6 +10,7 @@ import {
   DEMO_OWNERS,
   DEMO_ROOM_PHOTOS,
   DEMO_SHARED_PHOTOS,
+  DEMO_SPACES,
   DEMO_VIEWS,
   type DemoProperty,
   type DemoRoom,
@@ -72,12 +73,27 @@ async function seedProperty(
   ])
 
   const at = <T>(list: T[], index: number) => list[index % list.length] as T
+  const spaceId = (space: string) => demoId('space', slug, space)
+  await upsert(
+    tx,
+    schema.photoSpaces,
+    Object.entries(DEMO_SPACES).map(([key, space], position) => ({
+      id: spaceId(key),
+      tenantId,
+      propertyId,
+      ...space,
+      position,
+    })),
+  )
+  // Cards show the first five.
   const photos = [
-    property.cover,
+    { ...property.cover, space: 'outside' },
     at(DEMO_ROOM_PHOTOS, photoOffset),
     at(DEMO_SHARED_PHOTOS, photoOffset * 3),
     at(DEMO_ROOM_PHOTOS, photoOffset + 3),
     at(DEMO_SHARED_PHOTOS, photoOffset * 3 + 2),
+    at(DEMO_ROOM_PHOTOS, photoOffset + 5),
+    ...[1, 3, 5, 6].map((n) => at(DEMO_SHARED_PHOTOS, photoOffset * 3 + n)),
   ]
   await upsert(
     tx,
@@ -91,6 +107,7 @@ async function seedProperty(
       width: 1600,
       height: 1067,
       position,
+      spaceId: photo.space ? spaceId(photo.space) : null,
     })),
   )
 

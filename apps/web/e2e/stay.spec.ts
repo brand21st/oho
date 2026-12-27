@@ -36,28 +36,54 @@ test('shows every room with its price', async ({ page, request }) => {
   await expect(page.getByText('Online booking opens soon')).toBeVisible()
 })
 
-test('the photo viewer opens and closes by keyboard', async ({ page }) => {
-  await page.goto('/stays/the-blue-house-wayanad')
-  const open = page.getByRole('button', { name: 'See all 5 photos' })
+test('all photos open by space, and Back keeps the dates', async ({ page }) => {
+  await page.goto('/stays/the-blue-house-wayanad?guests=3')
+  const open = page.getByRole('link', { name: 'See all 10 photos' })
   await open.focus()
   await page.keyboard.press('Enter')
-  const viewer = page.getByRole('dialog', { name: 'Photos of The Blue House' })
-  await expect(viewer.getByRole('img')).toHaveCount(5)
-  await page.keyboard.press('Escape')
-  await expect(viewer).toBeHidden()
-  await expect(open).toBeFocused()
-  await page
-    .locator('main')
-    .getByRole('button')
-    .filter({ has: page.getByRole('img') })
-    .first()
-    .click()
-  await expect(viewer).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Photos of The Blue House')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Bedrooms',
+    'Sitting corner',
+    'Veranda',
+    'Garden',
+    'Outside',
+    'Additional photos',
+  ])
+  await expect(page.locator('main section').getByRole('img')).toHaveCount(10)
+
+  await page.getByRole('navigation', { name: 'Spaces' }).getByRole('link').nth(3).click()
+  await expect(page.getByRole('heading', { name: 'Garden' })).toBeInViewport({ ratio: 1 })
+
+  await page.getByRole('link', { name: 'Back to The Blue House' }).click()
+  await expect(page).toHaveURL(/the-blue-house-wayanad\?guests=3$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Blue House')
+})
+
+test('a photo opens the tour at that photo', async ({ page }) => {
+  await page.goto('/stays/the-blue-house-wayanad')
+  const first = page.locator('main').getByRole('img').first()
+  const alt = await first.getAttribute('alt')
+  await first.click()
+  await expect(page).toHaveURL(/photos#photo-0$/)
+  await expect(page.locator('main section').getByAltText(alt ?? '')).toBeInViewport({ ratio: 0.9 })
+})
+
+test('the link of a stay can be shared', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }))
+  await page.goto('/stays/the-blue-house-wayanad/photos')
+  await page.getByRole('button', { name: 'Share' }).click()
+  await expect(page.getByRole('status')).toHaveText('Link copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /\/stays\/the-blue-house-wayanad$/,
+  )
 })
 
 test('an unknown stay is a 404 page', async ({ page }) => {
   expect((await page.goto('/stays/prices'))?.status()).toBe(404) // also an API address
   const response = await page.goto('/stays/nowhere')
+  expect((await page.request.get('/stays/nowhere/photos')).status()).toBe(404)
   expect(response?.status()).toBe(404)
   await expect(page.getByText('This page is not here')).toBeVisible()
   await page.getByRole('link', { name: 'See all stays' }).click()
