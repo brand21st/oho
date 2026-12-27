@@ -13,6 +13,10 @@ describe('verifySignature', () => {
     expect(verifySignature(Buffer.from(BODY), sign(BODY), SECRET)).toBe(true)
   })
 
+  it('ignores spaces and line breaks around the secret', () => {
+    expect(verifySignature(BODY, sign(BODY), ` ${SECRET}\n`)).toBe(true)
+  })
+
   it('rejects a change of one character in the body or the signature', () => {
     const header = sign(BODY)
     const altered = header.slice(0, -1) + (header.endsWith('0') ? '1' : '0')

@@ -118,6 +118,10 @@ describe('sending', () => {
       () => client.sendLinkButton({ ...button, url: 'javascript:alert(1)' }),
       () => client.sendLinkButton({ ...button, url: 'x.test' }),
       () => client.phoneInfo('1?fields=x'),
+      () => client.showTyping({ from: '../me', inboundMessageId: 'wamid.in' }),
+      () => client.subscribeApp('../me'),
+      () => client.requestContactSync('../me'),
+      () => client.hasPaymentMethod('../me'),
       () => client.downloadMedia('me/accounts', 100),
     ]) {
       await expect(attempt()).rejects.toThrow(expect.objectContaining({ name: 'WhatsAppError' }))
@@ -155,6 +159,7 @@ describe('account', () => {
     expect(call().url).toBe(
       `https://graph.facebook.com/v23.0/${FROM}?fields=display_phone_number,verified_name,is_on_biz_app`,
     )
+    await failure(setup(json({})).client.phoneInfo(FROM))
     await expect(client.phoneInfo(FROM)).resolves.toMatchObject({
       verifiedName: '',
       onBusinessApp: false,
@@ -182,17 +187,20 @@ describe('account', () => {
   })
 
   it('tells apart a payment method, none, and no answer', async () => {
+    const hidden = json({ error: { message: 'Does not exist', code: 100, error_subcode: 33 } }, 400)
     const denied = json({ error: { message: 'No permission', code: 200 } }, 403)
     const { client } = setup(
       json({ id: '1', primary_funding_id: '55' }),
       json({ id: '1' }),
       json({ id: '1', primary_funding_id: '0' }),
       denied,
+      hidden,
       json({ error: { message: 'Expired', code: 190 } }, 401),
     )
     await expect(client.hasPaymentMethod('1')).resolves.toBe(true)
     await expect(client.hasPaymentMethod('1')).resolves.toBe(false)
     await expect(client.hasPaymentMethod('1')).resolves.toBe(false)
+    await expect(client.hasPaymentMethod('1')).resolves.toBeNull()
     await expect(client.hasPaymentMethod('1')).resolves.toBeNull()
     expect((await failure(client.hasPaymentMethod('1'))).reason).toBe('token')
   })
@@ -263,6 +271,41 @@ describe('errors', () => {
     expect(await send(new Response(broken))).toMatchObject({ httpStatus: 200, retryable: false })
   })
 
+  it('says when a message may have gone out although the send failed', async () => {
+    const lost = (code: string) => new TypeError('fetch failed', { cause: { code } })
+    const maybe = [
+      lost('UND_ERR_SOCKET'),
+      lost('ECONNRESET'),
+      new DOMException('timed out', 'TimeoutError'),
+      new Response('<html>', { status: 502 }),
+      json({}),
+    ]
+    for (const reply of maybe) expect((await send(reply)).maybeSent).toBe(true)
+
+    const never = [
+      lost('ECONNREFUSED'),
+      lost('ENOTFOUND'),
+      lost('UND_ERR_CONNECT_TIMEOUT'),
+      meta(131026, 400),
+      meta(131000, 500),
+      new Response('', { status: 429 }),
+    ]
+    for (const reply of never) expect((await send(reply)).maybeSent).toBe(false)
+
+    const { client } = setup(lost('ECONNRESET'))
+    expect((await failure(client.phoneInfo(FROM))).maybeSent).toBe(false)
+  })
+
+  it('never follows a redirect and always has a time limit', async () => {
+    const { client, fetch, call } = setup(sent(), json({ access_token: TOKEN }))
+    await client.sendText({ from: FROM, to: TO, body: 'x' })
+    await exchangeSignupCode({ code: 'c', appId: '1', appSecret: 's', version: 'v23.0', fetch })
+    for (const i of [0, 1]) {
+      expect(call(i).init?.redirect).toBe('manual')
+      expect(call(i).init?.signal).toBeInstanceOf(AbortSignal)
+    }
+  })
+
   it('never shows the access token, even when Meta repeats it', async () => {
     const repeated = json(
       {
@@ -290,6 +333,9 @@ describe('errors', () => {
 
   it('refuses an empty token or a wrong version', () => {
     expect(() => new MetaClient({ accessToken: '', version: 'v23.0' })).toThrow()
+    for (const accessToken of [`${TOKEN}\n`, `${TOKEN} x`, 'ടോക്കൺ']) {
+      expect(() => new MetaClient({ accessToken, version: 'v23.0' })).toThrow(/access token/)
+    }
     expect(() => new MetaClient({ accessToken: TOKEN, version: '23' })).toThrow()
     expect(() => new MetaClient({ accessToken: TOKEN, version: 'v23.0/../x' })).toThrow()
   })
@@ -312,6 +358,9 @@ describe('downloadMedia', () => {
       auth: `Bearer ${TOKEN}`,
       init: { redirect: 'manual' },
     })
+    expect(call(1).init?.signal).toBeInstanceOf(AbortSignal)
+    expect(new Headers(call(1).init?.headers).get('user-agent')).toMatch(/^curl/)
+    await failure(setup(json({})).client.downloadMedia('123', 10))
   })
 
   it.each([

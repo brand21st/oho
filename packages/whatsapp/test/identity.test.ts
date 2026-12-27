@@ -6,6 +6,7 @@ const USER_ID = 'US.13491208655302741918'
 describe('isWhatsAppUserId', () => {
   it('accepts both forms of user ID', () => {
     expect(isWhatsAppUserId(USER_ID)).toBe(true)
+    expect(isWhatsAppUserId(`IN.${'1'.repeat(128)}`)).toBe(true)
     expect(isWhatsAppUserId('US.ENT.11815799212886844830')).toBe(true)
   })
 
@@ -51,6 +52,10 @@ describe('resolveInboundIdentity', () => {
     expect(resolveInboundIdentity({ from: '15559990000' }, { wa_id: '16505551234' }).phone).toBe(
       '+15559990000',
     )
+  })
+
+  it('never makes a phone number out of a user ID', () => {
+    expect(resolveInboundIdentity({ from: 'IN.123456789012' }).phone).toBeNull()
   })
 
   it('ignores values that are not a phone number or user ID', () => {

@@ -51,6 +51,13 @@ describe('readMessageContent', () => {
     expect(readMessageContent({ type: 'order' })).toEqual({ ...base, text: '[order]' })
   })
 
+  it('does not call an unknown interactive message unreadable', () => {
+    expect(readMessageContent({ type: 'interactive', interactive: {} })).toEqual({
+      ...base,
+      text: '[interactive]',
+    })
+  })
+
   it('marks messages that cannot be read', () => {
     const unread = { ...base, type: 'unsupported' }
     expect(readMessageContent({ type: 'unsupported', errors: [{ code: 131060 }] })).toEqual({

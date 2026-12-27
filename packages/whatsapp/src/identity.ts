@@ -25,12 +25,12 @@ export interface WebhookSender {
 // "IN.1349120865530274" or "IN.ENT.1181579921288684". Never confused with a phone number, which
 // has no letters or dot.
 export function isWhatsAppUserId(value: string | null | undefined): boolean {
-  return !!value && /^[A-Za-z]{2}\.(?:ENT\.)?[A-Za-z0-9]{4,64}$/.test(value)
+  return !!value && /^[A-Za-z]{2}\.(?:ENT\.)?[A-Za-z0-9]{4,128}$/.test(value)
 }
 
 // Meta sends phone numbers with the country code but without the "+".
 function phoneFromMeta(value: string | undefined): string | null {
-  const phone = `+${value?.replace(/\D/g, '') ?? ''}`
+  const phone = `+${value?.replace(/^\+/, '') ?? ''}`
   return isE164(phone) ? phone : null
 }
 

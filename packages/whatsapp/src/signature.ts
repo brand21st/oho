@@ -9,10 +9,11 @@ export function verifySignature(
   header: string | null,
   appSecret: string,
 ): boolean {
-  if (!appSecret.trim()) throw new Error('The Meta app secret is empty')
+  const secret = appSecret.trim()
+  if (!secret) throw new Error('The Meta app secret is empty')
   if (!header?.startsWith('sha256=')) return false
   const expected = Buffer.from(
-    `sha256=${createHmac('sha256', appSecret).update(rawBody).digest('hex')}`,
+    `sha256=${createHmac('sha256', secret).update(rawBody).digest('hex')}`,
   )
   const received = Buffer.from(header)
   return received.length === expected.length && timingSafeEqual(received, expected)

@@ -36,12 +36,27 @@ function hideSecrets(text: string, secrets: string[]): string {
     .reduce((result, secret) => (secret ? result.replaceAll(secret, '[hidden]') : result), text)
 }
 
+// Failures before a connection exists, so Meta cannot have received anything.
+const NOT_CONNECTED = [
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'UND_ERR_CONNECT_TIMEOUT',
+]
+
 // The original error is dropped because its text can contain the address, with secrets in it.
-function noAnswer(error: unknown, httpStatus = 0, retryable = true): MetaError {
+function noAnswer(error: unknown, isPost = false, response?: Response): MetaError {
   const { name, cause } = error instanceof Error ? error : new Error()
   const code = (cause as { code?: unknown } | undefined)?.code
   const detail = name === 'TimeoutError' ? 'timed out' : typeof code === 'string' ? code : 'network'
-  return new MetaError(`Meta did not answer (${detail})`, { httpStatus, retryable })
+  return new MetaError(`Meta did not answer (${detail})`, {
+    httpStatus: response?.status ?? 0,
+    // Once Meta has accepted a POST, repeating it would do it twice.
+    retryable: !(isPost && response?.ok),
+    maybeSent: isPost && !NOT_CONNECTED.includes(String(code)),
+  })
 }
 
 const asObject = (value: unknown): Json =>
@@ -57,7 +72,11 @@ function parseJson(text: string): Json | null {
   }
 }
 
-function toMetaError(httpStatus: number, body: Json | null, secrets: string[]): MetaError {
+function toMetaError(
+  httpStatus: number,
+  body: Json | null,
+  { method, secrets }: GraphRequest,
+): MetaError {
   const error = asObject(body?.error)
   const details = asText(asObject(error.error_data).details)
   const said = [asText(error.message), details].filter(Boolean).join(': ')
@@ -67,6 +86,8 @@ function toMetaError(httpStatus: number, body: Json | null, secrets: string[]): 
     subcode: asNumber(error.error_subcode),
     traceId: asText(error.fbtrace_id),
     retryable: error.is_transient === true ? true : undefined,
+    // A server in between answered, not Meta's API itself.
+    maybeSent: method === 'POST' && httpStatus >= 500 && error.code === undefined,
   })
 }
 
@@ -90,19 +111,19 @@ async function callGraph(request: GraphRequest): Promise<Json> {
     })
     text = await response.text()
   } catch (error) {
-    // Once Meta has accepted a POST, repeating it could send a message twice.
-    throw noAnswer(error, response?.status, method === 'GET' || !response?.ok)
+    throw noAnswer(error, method === 'POST', response)
   }
   const json = parseJson(text)
-  if (!response.ok) throw toMetaError(response.status, json, request.secrets)
-  if (!json) throw unexpectedAnswer(response.status)
+  if (!response.ok) throw toMetaError(response.status, json, request)
+  if (!json) throw unexpectedAnswer(method === 'POST')
   return json
 }
 
-function unexpectedAnswer(httpStatus = 200): MetaError {
+function unexpectedAnswer(maybeSent = false): MetaError {
   return new MetaError('Meta sent an answer that could not be read', {
-    httpStatus,
+    httpStatus: 200,
     retryable: false,
+    maybeSent,
   })
 }
 
@@ -159,7 +180,9 @@ export class MetaClient {
   readonly #fetch: Fetch
 
   constructor(options: MetaClientOptions) {
-    if (!options.accessToken) throw new Error('The Meta access token is empty')
+    if (!/^[\x21-\x7e]+$/.test(options.accessToken)) {
+      throw new Error('The Meta access token is empty or has characters it cannot have')
+    }
     this.#token = options.accessToken
     this.#version = checkVersion(options.version)
     this.#fetch = options.fetch ?? fetch
@@ -228,8 +251,10 @@ export class MetaClient {
       metaId(phoneNumberId),
       'display_phone_number,verified_name,is_on_biz_app',
     )
+    const displayNumber = asText(data.display_phone_number)
+    if (!displayNumber) throw unexpectedAnswer()
     return {
-      displayNumber: asText(data.display_phone_number) ?? '',
+      displayNumber,
       verifiedName: asText(data.verified_name) ?? '',
       onBusinessApp: data.is_on_biz_app === true,
     }
@@ -256,7 +281,10 @@ export class MetaClient {
       const { primary_funding_id: id } = await this.#get(metaId(wabaId), 'primary_funding_id')
       return Boolean(id) && id !== '0'
     } catch (error) {
-      if (error instanceof MetaError && ['permission', 'invalid_request'].includes(error.reason)) {
+      if (
+        error instanceof MetaError &&
+        ['permission', 'not_found', 'invalid_request'].includes(error.reason)
+      ) {
         return null
       }
       throw error
@@ -274,7 +302,9 @@ export class MetaClient {
     if (Number(info.file_size) > maxBytes) {
       throw new WhatsAppError('MEDIA_TOO_LARGE', `The file is larger than ${maxBytes} bytes`)
     }
-    const url = parseMediaUrl(asText(info.url) ?? '')
+    const link = asText(info.url)
+    if (!link) throw unexpectedAnswer()
+    const url = parseMediaUrl(link)
     try {
       const response = await this.#fetchMedia(url)
       return {
@@ -327,7 +357,7 @@ export class MetaClient {
       [type]: payload,
     })
     const messageId = Array.isArray(data.messages) ? asText(asObject(data.messages[0]).id) : null
-    if (!messageId) throw unexpectedAnswer()
+    if (!messageId) throw unexpectedAnswer(true)
     return { messageId }
   }
 

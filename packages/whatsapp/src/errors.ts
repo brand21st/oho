@@ -63,10 +63,11 @@ export interface MetaErrorFields {
   subcode?: number | undefined
   traceId?: string | undefined
   retryable?: boolean | undefined
+  maybeSent?: boolean | undefined
 }
 
-// A failed call to Meta. `httpStatus` is 0 when no answer came. For a send that means the message
-// may still have gone out, so the caller decides whether sending it twice is acceptable.
+// A failed call to Meta. `httpStatus` is 0 when no answer came. Check `maybeSent` before trying a
+// send again: it is true when Meta may have received the message although the call failed.
 // The message can contain what Meta said about a guest's number: do not log it.
 export class MetaError extends Error {
   override readonly name = 'MetaError'
@@ -76,6 +77,7 @@ export class MetaError extends Error {
   readonly traceId?: string
   readonly reason: MetaErrorReason
   readonly retryable: boolean
+  readonly maybeSent: boolean
 
   constructor(message: string, fields: MetaErrorFields) {
     super(message)
@@ -84,6 +86,7 @@ export class MetaError extends Error {
     if (fields.subcode !== undefined) this.subcode = fields.subcode
     if (fields.traceId !== undefined) this.traceId = fields.traceId
     this.reason = reasonFor(fields.code, fields.subcode)
+    this.maybeSent = fields.maybeSent ?? false
     this.retryable = fields.retryable ?? this.#mayWorkLater()
   }
 

@@ -69,10 +69,11 @@ export function readMessageContent(message: WebhookMessage): MessageContent | nu
       return text(message.text?.body)
     case 'button':
       return text(message.button?.text)
-    case 'interactive':
-      return text(
-        message.interactive?.button_reply?.title ?? message.interactive?.list_reply?.title,
-      )
+    case 'interactive': {
+      const { button_reply, list_reply } = message.interactive ?? {}
+      const choice = button_reply?.title ?? list_reply?.title
+      return choice ? text(choice) : { ...EMPTY, type: 'other', text: '[interactive]' }
+    }
     case 'image':
     case 'video':
     case 'audio':
