@@ -101,6 +101,11 @@ export class StaysController {
     return this.stays.detail(slug)
   }
 
+  @Get(':slug/similar')
+  similar(@Param('slug') slug: string, @Query(dates) query: StayDates) {
+    return this.stays.similar(slug, query)
+  }
+
   @Get(':slug/prices')
   @Header('cache-control', 'no-store')
   async roomPrices(

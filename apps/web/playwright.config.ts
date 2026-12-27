@@ -30,5 +30,7 @@ export default defineConfig({
     },
     web(3100, API),
     web(3101, 'http://127.0.0.1:4199'), // a website whose API is down
+    { command: 'node e2e/no-similar-api.mjs', url: 'http://127.0.0.1:4198/api/health' },
+    web(3102, 'http://127.0.0.1:4198'), // a website whose API cannot give similar stays
   ],
 })

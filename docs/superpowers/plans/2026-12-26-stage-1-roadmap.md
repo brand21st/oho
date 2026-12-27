@@ -4,6 +4,7 @@ Specs:
 
 - `docs/superpowers/specs/2026-12-26-easybook-stage-1-design.md` (approved)
 - `docs/superpowers/specs/2026-12-26-easybook-additions-design.md` (approved; WhatsApp replies, reviews, pricing advice and EasyBook's landing page)
+- `docs/superpowers/specs/2026-12-27-dashboards-design.md` (approved; hotel dashboard and admin panel, with its own build steps)
 
 EasyBook is several connected systems, so it is built in parts. Each part works and can be tested on its own.
 
@@ -75,6 +76,21 @@ Launch does not wait for Parts 8 to 11. Part 11 is still stage 1 work, as the ap
 Plans written ahead are checked against the real code before their part starts. Names in the engine table change only by editing this file.
 
 Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter apps, marketplace, AI landing page builder.
+
+## Dashboards, in steps
+
+The [dashboards design](../specs/2026-12-27-dashboards-design.md) splits Parts 2 and 6 into steps. Each gets its own plan just before it starts.
+
+| Step | Covers | Needs |
+|---|---|---|
+| 1. Start | Part 2: sign-in, setup, team, rooms and prices, settings, housekeeping | Part 1 Task 6 |
+| 2. Daily work | Rest of Part 2: Today, calendar, bookings, guests. First deployment follows as its own small plan | Part 1 Tasks 7 to 10 |
+| 3. Admin | Part 6 Tasks 1, 3 and part of 6 | Step 1 |
+| 3b. Approvals | Part 6 Task 2. Guests can then see a hotel and call it | Step 3; Part 3 Task 2 |
+| 4. Money and the rest | Part 4 screens, Part 6 Tasks 4 to 6 | Parts 3 to 5 |
+
+- Online booking stays off for the whole service until step 4. Public pages show "Call the hotel".
+- The CA must check GST rates before the first GST-registered hotel uses step 2, not only before Part 4.
 
 ## Guest listing page, moved forward from stage 3
 

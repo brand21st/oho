@@ -1,0 +1,314 @@
+[
+  {
+    "city": "Wayanad",
+    "state": "Kerala",
+    "places": [
+      {
+        "name": "Edakkal Caves",
+        "about": "Stone Age carvings on the walls of two natural caves"
+      },
+      {
+        "name": "Banasura Sagar Dam",
+        "about": "A wide earth dam with the Banasura hills behind it"
+      },
+      {
+        "name": "Pookode Lake",
+        "about": "A small freshwater lake ringed by evergreen forest"
+      },
+      {
+        "name": "Chembra Peak",
+        "about": "A high green peak with a heart-shaped lake on its slope"
+      },
+      {
+        "name": "Thirunelli Temple",
+        "about": "An old Vishnu temple in a valley of forest and hills"
+      }
+    ]
+  },
+  {
+    "city": "Munnar",
+    "state": "Kerala",
+    "places": [
+      {
+        "name": "Eravikulam National Park",
+        "about": "High grassland, and the first national park in Kerala"
+      },
+      {
+        "name": "Mattupetty Dam",
+        "about": "A dam and its still lake, up in the hills"
+      },
+      {
+        "name": "KDHP Tea Museum",
+        "about": "Old tea machines, photographs and how the leaf is made"
+      },
+      {
+        "name": "Top Station",
+        "about": "A high viewpoint looking out over Tamil Nadu"
+      },
+      {
+        "name": "Attukad Waterfalls",
+        "about": "A waterfall among the hills outside the town"
+      }
+    ]
+  },
+  {
+    "city": "Fort Kochi",
+    "state": "Kerala",
+    "places": [
+      {
+        "name": "Chinese fishing nets",
+        "about": "Huge nets on wooden frames, lowered into the sea by hand"
+      },
+      {
+        "name": "St Francis Church",
+        "about": "One of India’s oldest European churches, first built in 1503"
+      },
+      {
+        "name": "Santa Cruz Cathedral Basilica",
+        "about": "A cathedral known for its Gothic style"
+      },
+      {
+        "name": "Mattancherry Palace",
+        "about": "Kerala murals and portraits of the rajas of Kochi"
+      },
+      {
+        "name": "Paradesi Synagogue",
+        "about": "A synagogue from 1568, in the old Jew Town quarter"
+      }
+    ]
+  },
+  {
+    "city": "Varkala",
+    "state": "Kerala",
+    "places": [
+      {
+        "name": "Varkala Cliff",
+        "about": "Red laterite cliffs right beside the Arabian Sea"
+      },
+      {
+        "name": "Papanasam Beach",
+        "about": "The town’s main beach, at the foot of the cliff"
+      },
+      {
+        "name": "Janardanaswamy Temple",
+        "about": "An old Vishnu temple, also called the Varkala Temple"
+      },
+      {
+        "name": "Sivagiri Mutt",
+        "about": "The hilltop resting place of Sree Narayana Guru"
+      },
+      {
+        "name": "Kappil Beach",
+        "about": "A beach where the backwater meets the sea"
+      }
+    ]
+  },
+  {
+    "city": "Alappuzha",
+    "state": "Kerala",
+    "places": [
+      {
+        "name": "Alappuzha Beach",
+        "about": "A town beach with the remains of a very old sea pier"
+      },
+      {
+        "name": "Vembanad Lake",
+        "about": "The longest lake in India, and the heart of the backwaters"
+      },
+      {
+        "name": "Punnamada Lake",
+        "about": "Home of the Nehru Trophy snake boat race"
+      },
+      {
+        "name": "Marari Beach",
+        "about": "A beach at the village of Mararikulam"
+      },
+      {
+        "name": "Ambalappuzha Sri Krishna Temple",
+        "about": "A Krishna temple believed to be from the 15th century"
+      }
+    ]
+  },
+  {
+    "city": "Coorg",
+    "state": "Karnataka",
+    "places": [
+      {
+        "name": "Abbey Falls",
+        "about": "A waterfall between coffee and spice estates"
+      },
+      {
+        "name": "Raja’s Seat",
+        "about": "The garden viewpoint where Kodagu’s kings used to sit"
+      },
+      {
+        "name": "Dubare Elephant Camp",
+        "about": "A forest camp for elephants on the bank of the Kaveri"
+      },
+      {
+        "name": "Namdroling Monastery",
+        "about": "A large Tibetan Buddhist monastery at Bylakuppe"
+      },
+      {
+        "name": "Talakaveri",
+        "about": "The hillside held sacred as the source of the Kaveri"
+      }
+    ]
+  },
+  {
+    "city": "Puducherry",
+    "state": "Puducherry",
+    "places": [
+      {
+        "name": "Promenade Beach",
+        "about": "The seafront walk along Goubert Avenue"
+      },
+      {
+        "name": "Sri Aurobindo Ashram",
+        "about": "A spiritual community founded in 1926"
+      },
+      {
+        "name": "Auroville",
+        "about": "An experimental township founded in 1968"
+      },
+      {
+        "name": "Basilica of the Sacred Heart of Jesus",
+        "about": "A Gothic Revival church with rare stained glass"
+      },
+      {
+        "name": "Paradise Beach",
+        "about": "Pale, soft sand between the backwater and the sea"
+      }
+    ]
+  },
+  {
+    "city": "Goa",
+    "state": "Goa",
+    "places": [
+      {
+        "name": "Palolem Beach",
+        "about": "A beach at Canacona, in the south of Goa"
+      },
+      {
+        "name": "Basilica of Bom Jesus",
+        "about": "The Old Goa church that holds the body of St Francis Xavier"
+      },
+      {
+        "name": "Fontainhas",
+        "about": "Panaji’s old Latin Quarter of bright, tiled houses"
+      },
+      {
+        "name": "Fort Aguada",
+        "about": "A 17th-century Portuguese fort above the sea"
+      },
+      {
+        "name": "Dudhsagar Falls",
+        "about": "A tall four-tiered waterfall in the forest"
+      }
+    ]
+  },
+  {
+    "city": "Udaipur",
+    "state": "Rajasthan",
+    "places": [
+      {
+        "name": "City Palace",
+        "about": "A palace complex built over centuries, beside Lake Pichola"
+      },
+      {
+        "name": "Lake Pichola",
+        "about": "A lake made in 1362, with palaces on its islands"
+      },
+      {
+        "name": "Jagdish Temple",
+        "about": "A large Hindu temple just outside the City Palace"
+      },
+      {
+        "name": "Saheliyon ki Bari",
+        "about": "A garden of fountains, a lotus pool and marble elephants"
+      },
+      {
+        "name": "Sajjangarh Monsoon Palace",
+        "about": "A hilltop palace built for watching the monsoon clouds"
+      }
+    ]
+  },
+  {
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "places": [
+      {
+        "name": "Hawa Mahal",
+        "about": "The “Palace of Winds”, with its honeycomb of 953 windows"
+      },
+      {
+        "name": "Amber Fort",
+        "about": "A hill fort of sandstone and marble above Maota Lake"
+      },
+      {
+        "name": "City Palace",
+        "about": "The seat of the maharajas of Jaipur"
+      },
+      {
+        "name": "Jantar Mantar",
+        "about": "An observatory with the world’s largest stone sundial"
+      },
+      {
+        "name": "Nahargarh Fort",
+        "about": "A fort on the edge of the hills, looking over the city"
+      }
+    ]
+  },
+  {
+    "city": "Rishikesh",
+    "state": "Uttarakhand",
+    "places": [
+      {
+        "name": "Triveni Ghat",
+        "about": "The town’s best-known ghat, famed for its Ganga aarti"
+      },
+      {
+        "name": "Parmarth Niketan",
+        "about": "A riverside ashram known for its evening Ganga aarti"
+      },
+      {
+        "name": "Beatles Ashram",
+        "about": "The ashram where the Beatles studied meditation in 1968"
+      },
+      {
+        "name": "Neer Garh Waterfall",
+        "about": "A forest walk to falls with pools below them"
+      },
+      {
+        "name": "Neelkanth Mahadev Temple",
+        "about": "A Shiva temple surrounded by dense forest"
+      }
+    ]
+  },
+  {
+    "city": "Manali",
+    "state": "Himachal Pradesh",
+    "places": [
+      {
+        "name": "Hadimba Temple",
+        "about": "A temple from 1553, standing in a cedar forest"
+      },
+      {
+        "name": "Solang Valley",
+        "about": "Green slopes for paragliding, and skiing in winter"
+      },
+      {
+        "name": "Old Manali",
+        "about": "The older village above the town, known for its cafes"
+      },
+      {
+        "name": "Vashisht hot springs",
+        "about": "Warm sulphur baths beside the village temple"
+      },
+      {
+        "name": "Jogini Waterfall",
+        "about": "A waterfall reached on foot from Vashisht"
+      }
+    ]
+  }
+]
