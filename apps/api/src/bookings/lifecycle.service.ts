@@ -27,7 +27,7 @@ export interface Moment {
   now: Date
   today: LocalDate
 }
-interface Cancelled {
+export interface Cancelled {
   booking: Booking
   refundPaise: number
 }

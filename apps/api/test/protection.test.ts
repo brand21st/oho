@@ -89,3 +89,22 @@ test('the log never holds phone numbers, booking links or logins', async () => {
     expect(log).not.toContain(secret)
   }
 })
+
+test('guests can still book when Redis is down', async () => {
+  const offline = await startTestApp({ demo: false, redisUrl: 'redis://127.0.0.1:1/5' })
+  try {
+    const small = await seedHotel(offline, { units: 1 })
+    const site = `/api/public/properties/${small.slug}`
+    const started = performance.now()
+    const made = await offline.send('POST', `${site}/bookings`, {
+      body: stay(small.listingId, '2027-01-07', '2027-01-08'),
+      headers: { 'idempotency-key': randomUUID() },
+    })
+    expect(made.status).toBe(201)
+    const live = await offline.send('GET', `${site}/events`)
+    expect(live.body.error.code).toBe('INTERNAL')
+    expect(performance.now() - started).toBeLessThan(3000)
+  } finally {
+    await offline.close()
+  }
+})

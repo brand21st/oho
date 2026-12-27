@@ -16,15 +16,15 @@ pnpm seed
 
 ## Folders
 
-| Folder | What it holds |
-|---|---|
-| `apps/web` | Guest website (Next.js) |
-| `apps/api` | API and worker (NestJS on Fastify) |
-| `packages/domain` | Rules without a database: dates, prices, room choice, booking steps, refunds |
-| `packages/db` | Tables, migrations, access rules, demo stays |
-| `packages/contracts` | Names, errors and input checks shared by all |
-| `packages/whatsapp` | WhatsApp Cloud API client |
-| `docs/superpowers` | Designs, plans and the [roadmap](docs/superpowers/plans/2026-12-26-stage-1-roadmap.md) |
+| Folder               | What it holds                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `apps/web`           | Guest website (Next.js)                                                                |
+| `apps/api`           | API and worker (NestJS on Fastify)                                                     |
+| `packages/domain`    | Rules without a database: dates, prices, room choice, booking steps, refunds           |
+| `packages/db`        | Tables, migrations, access rules, demo stays                                           |
+| `packages/contracts` | Names, errors and input checks shared by all                                           |
+| `packages/whatsapp`  | WhatsApp Cloud API client                                                              |
+| `docs/superpowers`   | Designs, plans and the [roadmap](docs/superpowers/plans/2026-12-26-stage-1-roadmap.md) |
 
 ## How a room stays yours
 
@@ -51,7 +51,7 @@ Tests start their own Postgres and use Redis database 5. Set `TEST_REDIS_URL` to
 
 Measured on a local Windows PC on 28 December 2026, with 20 properties of 20 rooms, 70% full, and 10 calls at a time. Part 7 measures the real server.
 
-| | 95% within | Limit |
-|---|---|---|
-| 500 searches for free rooms | 87 ms | 300 ms |
-| 200 holds | 90 ms | 500 ms |
+|                             | 95% within | Limit  |
+| --------------------------- | ---------- | ------ |
+| 500 searches for free rooms | 87 ms      | 300 ms |
+| 200 holds                   | 90 ms      | 500 ms |

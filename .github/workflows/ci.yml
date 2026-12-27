@@ -27,6 +27,8 @@ jobs:
             run: pnpm typecheck
           - name: Rules and website tests
             run: pnpm --filter "./packages/*" --filter @easybook/web --filter "!@easybook/db" test
+          - name: Build
+            run: pnpm build
           - name: Database tests
             run: pnpm --filter @easybook/db test
     steps:
@@ -46,7 +48,7 @@ jobs:
     services:
       redis:
         image: redis:8
-        ports: ['6379:6379']
+        ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
