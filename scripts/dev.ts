@@ -90,7 +90,7 @@ start('apps/web', ['node_modules/next/dist/bin/next', 'dev', '--port', String(we
 start('apps/console', ['node_modules/next/dist/bin/next', 'dev', '--port', String(consolePort)], {
   API_URL: `http://127.0.0.1:${apiPort}`,
   NEXT_PUBLIC_DEV_SIGN_IN: '1',
-  NEXT_PUBLIC_WEB_URL: `http://localhost:${webPort}`,
+  WEB_URL: `http://localhost:${webPort}`,
 })
 console.log(`For hotels: http://localhost:${consolePort}`)
 console.log(

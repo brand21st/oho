@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 const API = 'http://127.0.0.1:4110'
 
-/** Needs `next build` first, with NEXT_PUBLIC_DEV_SIGN_IN=1. The database is a throwaway one. */
+/** Needs a build of both apps first, with NEXT_PUBLIC_DEV_SIGN_IN=1. The database is a throwaway one. */
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -25,8 +25,15 @@ export default defineConfig({
     },
     {
       command: 'pnpm exec next start --port 3230',
-      env: { API_URL: API },
+      env: { API_URL: API, WEB_URL: 'http://127.0.0.1:3231' },
       url: 'http://127.0.0.1:3230/icon.svg',
+      timeout: 60_000,
+    },
+    {
+      // The website, to see what guests see.
+      command: 'pnpm --filter @easybook/web exec next start --port 3231',
+      env: { API_URL: API },
+      url: 'http://127.0.0.1:3231/icon.svg',
       timeout: 60_000,
     },
   ],

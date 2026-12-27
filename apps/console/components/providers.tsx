@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, Suspense, useState } from 'react'
 import { Toaster } from 'sonner'
-import { SessionProvider } from '@/components/session'
+import { KeepSending, SessionProvider } from '@/components/session'
 import { Loading } from '@/components/ui/state'
 import { ApiError } from '@/lib/api'
 
@@ -24,6 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
   )
   return (
     <QueryClientProvider client={queries}>
+      <KeepSending />
       <SessionProvider>
         <Suspense fallback={<Loading />}>{children}</Suspense>
       </SessionProvider>

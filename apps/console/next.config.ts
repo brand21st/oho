@@ -12,6 +12,7 @@ const headers = [
 const config: NextConfig = {
   // The repository root, so Next does not pick another lockfile further up the disk.
   turbopack: { root: join(import.meta.dirname, '../..') },
+  images: { formats: ['image/avif', 'image/webp'] },
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers }],
 }

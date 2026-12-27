@@ -7,6 +7,7 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 import { Loading, LoadProblem } from '@/components/ui/state'
 import { api } from '@/lib/api'
 import { auth, type Session } from '@/lib/auth'
+import { uploads } from '@/lib/use-uploads'
 
 /** Undefined until the device has said whether someone is signed in. */
 const SessionContext = createContext<Session | null | undefined>(undefined)
@@ -20,7 +21,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const change = (next: Session | null) => {
       const email = next?.email ?? null
       // Nobody may see what the last person had open.
-      if (person.current !== null && person.current !== email) queries.clear()
+      if (person.current !== null && person.current !== email) {
+        queries.clear()
+        uploads.clear()
+      }
       person.current = email
       setSession(next)
     }
@@ -28,6 +32,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return auth.onChange(change)
   }, [queries])
   return <SessionContext value={session}>{children}</SessionContext>
+}
+
+/** Photos go on being sent on every screen, but not after the tab is closed. */
+export function KeepSending() {
+  const queries = useQueryClient()
+  useEffect(() => {
+    uploads.onArrived = (id) => queries.refetchQueries({ queryKey: ['photos', id] })
+    const ask = (event: BeforeUnloadEvent) => {
+      if (uploads.isBusy()) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [queries])
+  return null
 }
 export const useSession = () => useContext(SessionContext)
 
