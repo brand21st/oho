@@ -1,7 +1,7 @@
 # EasyBook: Full Owner Dashboard
 
 Date: 2026-12-27
-Status: **Draft, waiting for the client's approval**
+Status: **Approved by the client on 2026-12-28**
 
 This covers everything a property owner does in EasyBook. It builds on three approved documents and does not repeat them:
 
@@ -361,7 +361,7 @@ Each step gets its own plan, checked against the code just before it starts.
 10. Website content gains pages and more section types.
 11. **Reviews, pricing advice and ChatGPT move after D7.** Before, they came straight after the WhatsApp inbox.
 
-After approval, the roadmap is updated to match.
+The roadmap points here.
 
 ## 18. What must be proved by tests
 
