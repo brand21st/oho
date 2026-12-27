@@ -40,6 +40,12 @@
     "garden": "Stays with a garden"
   },
   "stay": {
-    "times": "Arriving and leaving"
+    "times": "Arriving and leaving",
+    "similar": "More stays like this"
+  },
+  "places": {
+    "title": "Places to visit in {city}",
+    "note": "Press a place to see it on Google Maps.",
+    "newTab": "(opens in a new tab)"
   }
 }

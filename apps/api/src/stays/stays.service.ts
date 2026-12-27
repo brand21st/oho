@@ -23,6 +23,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { CLOCK, type Clock } from '../common/clock.js'
 import { DB } from '../common/database.js'
+import { rankSimilar, SIMILAR_STAYS } from './similar-stays.js'
 import { countOptions, matches, type StayFilters, sortStays } from './stay-filters.js'
 import { StaysCache } from './stays.cache.js'
 
@@ -121,12 +122,7 @@ export class StaysService {
 
   async detail(slug: string): Promise<StayDetail> {
     if (!isStaySlug(slug)) throw notFound()
-    const [rows, rooms] = await Promise.all([
-      this.db.execute<DetailRow>(sql`select * from public_stay(${slug})`),
-      this.rooms(slug),
-    ])
-    const row = rows[0]
-    if (!row) throw notFound()
+    const [row, rooms] = await Promise.all([this.stay(slug), this.rooms(slug)])
     return {
       ...toSummary(row),
       description: row.description,
@@ -141,6 +137,13 @@ export class StaysService {
         maxChildren: room.max_children,
       })),
     }
+  }
+
+  /** Other stays for the same dates and guests, even when the stay itself does not suit them. */
+  async similar(slug: string, search: StayDates): Promise<StayCard[]> {
+    if (!isStaySlug(slug)) throw notFound()
+    const [viewed, others] = await Promise.all([this.stay(slug), this.search(search)])
+    return rankSimilar(viewed, others).slice(0, SIMILAR_STAYS).map(toCard)
   }
 
   async roomPrices(slug: string, search: StayDates): Promise<RoomPrice[]> {
@@ -231,6 +234,12 @@ export class StaysService {
         usual_paise: usualPerNightPaise === null ? null : String(usualPerNightPaise),
       }
     })
+  }
+
+  private async stay(slug: string): Promise<DetailRow> {
+    const [row] = await this.db.execute<DetailRow>(sql`select * from public_stay(${slug})`)
+    if (!row) throw notFound()
+    return row
   }
 
   private async rooms(slug: string): Promise<RoomRow[]> {

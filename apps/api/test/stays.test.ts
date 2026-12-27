@@ -247,11 +247,48 @@ test.each([
   'checkIn=2027-02-30&checkOut=2027-03-02',
   'checkIn=2027-01-11&checkOut=2027-06-11',
 ])('refuses the dates %s', async (query) => {
-  for (const path of ['search', 'prices', 'the-blue-house-wayanad/prices']) {
+  for (const path of [
+    'search',
+    'prices',
+    'the-blue-house-wayanad/prices',
+    'the-blue-house-wayanad/similar',
+  ]) {
     const { status, body } = await app.get(`/api/public/stays/${path}?${query}`)
     expect(status, path).toBe(422)
     expect(body.error.code).toBe('INVALID_STAY')
   }
+})
+
+const similar = async (slug: string, query = ''): Promise<StayCard[]> => {
+  const { status, body } = await app.get(`/api/public/stays/${slug}/similar${query}`)
+  expect(status, slug + query).toBe(200)
+  return body
+}
+
+test('similar stays start with the same town and never include the stay itself', async () => {
+  const stays = await similar('the-blue-house-wayanad')
+  expect(stays).toHaveLength(8)
+  expect(stays[0]?.slug).toBe('kabani-hill-resort')
+  expect(stays[1]).toMatchObject({ kind: 'homestay', state: 'Kerala' })
+  expect(stays.map((stay) => stay.slug)).not.toContain('the-blue-house-wayanad')
+  for (const key of keysIn(stays)) expect(key).not.toMatch(/paise|tenant|owner/i)
+})
+
+test('with dates and guests similar stays have a free room for them', async () => {
+  const free = (await find(`?${DATES}&guests=4&page=2`)).stays.map((stay) => stay.slug)
+  const stays = await similar('the-blue-house-wayanad', `?${DATES}&guests=4`)
+  expect(stays.length).toBeGreaterThan(0)
+  for (const { slug } of stays) expect(free).toContain(slug)
+  expect(stays.map((stay) => stay.slug)).not.toContain('kabani-hill-resort') // full
+  // The stay in view may itself be full, or too small.
+  expect((await similar('kabani-hill-resort', `?${DATES}`))[0]?.slug).toBe('the-blue-house-wayanad')
+  expect(await similar('the-blue-house-wayanad', '?guests=30')).toEqual([])
+})
+
+test('similar stays of an unknown place are not found', async () => {
+  for (const slug of ['nowhere', 'No%00where'])
+    expect((await app.get(`/api/public/stays/${slug}/similar`)).status).toBe(404)
+  expect((await app.get('/api/public/stays/jal-bagh/similar?guests=0')).status).toBe(422)
 })
 
 test('a visitor counts once a day for each stay', async () => {
@@ -305,6 +342,9 @@ test('suspending a place hides it at once, even from saved results', async () =>
   try {
     expect(await list(query)).toEqual([])
     expect((await app.get(`/api/public/stays/prices${query}`)).body).toEqual([])
+    const suggested = await similar('kabani-hill-resort')
+    expect(suggested.map((stay) => stay.slug)).not.toContain('the-blue-house-wayanad')
+    expect((await app.get('/api/public/stays/the-blue-house-wayanad/similar')).status).toBe(404)
   } finally {
     await setStatus('published')
   }
