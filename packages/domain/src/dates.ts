@@ -17,6 +17,10 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return toLocalDate(parseLocalDate(date) + days * DAY_MS)
 }
 
+export function laterDate(a: LocalDate, b: LocalDate): LocalDate {
+  return a < b ? b : a
+}
+
 /** Every night of a stay: check-in up to, but not including, check-out. */
 export function stayNights(checkIn: LocalDate, checkOut: LocalDate): LocalDate[] {
   const start = parseLocalDate(checkIn)

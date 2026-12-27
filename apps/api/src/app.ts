@@ -3,6 +3,13 @@ import { type DynamicModule, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import { createRemoteJWKSet } from 'jose'
+import { AvailabilityService } from './availability/availability.service.js'
+import { InventoryRepo } from './availability/inventory.repo.js'
+import { PricingRepo } from './availability/pricing.repo.js'
+import { HoldService } from './bookings/hold.service.js'
+import { LifecycleService } from './bookings/lifecycle.service.js'
+import { PublicBookingsController } from './bookings/public.controller.js'
+import { StaffBookingsController } from './bookings/staff.controller.js'
 import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
@@ -21,7 +28,14 @@ class ApiModule {
     return {
       module: ApiModule,
       imports: [CoreModule.register(config, options)],
-      controllers: [HealthController, StaysController, TenantsController, PropertiesController],
+      controllers: [
+        HealthController,
+        StaysController,
+        TenantsController,
+        PropertiesController,
+        PublicBookingsController,
+        StaffBookingsController,
+      ],
       providers: [
         {
           provide: KEY_SET,
@@ -30,6 +44,11 @@ class ApiModule {
         AuthGuard,
         StaysService,
         PropertiesService,
+        InventoryRepo,
+        PricingRepo,
+        AvailabilityService,
+        HoldService,
+        LifecycleService,
       ],
     }
   }

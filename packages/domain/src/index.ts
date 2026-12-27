@@ -17,6 +17,7 @@ export {
   daysBetween,
   indiaToday,
   type LocalDate,
+  laterDate,
   MAX_DAYS_AHEAD,
   MAX_NIGHTS,
   stayNights,

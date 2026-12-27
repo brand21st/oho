@@ -1,6 +1,6 @@
 import { AppError } from '@easybook/contracts'
 import { expect, test } from 'vitest'
-import { addDays, assertBookableStay, indiaToday, stayNights } from '../src/index.js'
+import { addDays, assertBookableStay, indiaToday, laterDate, stayNights } from '../src/index.js'
 
 test('uses the Indian date after midnight IST', () => {
   expect(indiaToday(new Date('2027-01-01T18:45:00Z'))).toBe('2027-01-02')
@@ -52,4 +52,9 @@ test.each(['', 'tomorrow', '2027-1-5', '2027-01-05T00:00:00Z', '2027-13-01', '20
 
 test('rejects check-out before check-in', () => {
   expect(() => assertBookableStay('2027-01-05', '2027-01-04', '2027-01-02')).toThrow(AppError)
+})
+
+test('the later of two dates', () => {
+  expect(laterDate('2027-01-09', '2027-01-10')).toBe('2027-01-10')
+  expect(laterDate('2027-02-01', '2027-01-10')).toBe('2027-02-01')
 })
