@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyBook: admin panel</title>
+<link rel="stylesheet" href="./base.css">
+<style>
+input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid #c5cfc7;border-radius:8px;padding:8px 10px;width:100%;min-height:38px;min-width:0}
+textarea{min-height:84px;resize:vertical}
+.phone input,.phone select,.phone textarea{min-height:44px;font-size:16px}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--ink);flex:none;margin:1px 0 0}
+input::placeholder{color:#6b7d73}
+/* admin has a dark sidebar, so nobody mistakes it for a hotel's own screens */
+.side{background:var(--ink);border:0;color:#fff;overflow:auto}
+.side .brand{padding-bottom:4px}
+.side .who{font-size:13px;color:#c4d3ca;padding:0 10px 14px}
+.side .nav{color:#d5e0d9}.side .nav:hover{background:#ffffff14}
+.side .nav.on{background:#fff;color:var(--ink)}
+.side :focus-visible{outline-color:var(--gold)}
+.side .nav .n,.morel .n{margin-left:auto;background:var(--gold);color:var(--deep);border-radius:6px;padding:0 7px;font-size:13px;font-weight:700}
+.search{padding:0 10px}.search input{border:0;background:none;padding:7px 0;min-height:34px;outline:none}
+.search:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.phone .search{display:flex;max-width:none}
+.phone .side{display:none}.phone .main{scrollbar-width:none}
+.phone .top{flex-wrap:wrap}.phone .top .gap{display:none}
+.link{border:0;background:none;padding:0;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:#9db3a5;text-underline-offset:3px}
+.link:hover{text-decoration-color:var(--ink)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;background:var(--mist);white-space:nowrap}
+.tag.good{background:var(--tint)}.tag.wait2{background:var(--goldwash);box-shadow:inset 0 0 0 1px var(--gold)}.tag.bad{background:#f6dcd6;color:var(--alert)}
+.btn.d{color:var(--alert)}.btn.d.p{background:var(--alert);border-color:var(--alert);color:#fff}
+.btn:disabled,.btn.p:disabled{background:var(--mist);border-color:var(--mist);color:#5b6f65;cursor:not-allowed}
+.stack{display:grid;gap:16px;align-content:start;min-width:0}
+.f{display:grid;gap:5px;align-content:start;min-width:0}.f>span{font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--alert);font-size:13px;font-weight:600}
+.tick{display:flex;gap:10px;cursor:pointer;padding:10px 14px;border-top:1px solid var(--mist)}
+.kv{padding:4px 14px 12px;display:grid;gap:8px}.kv div{display:flex;justify-content:space-between;gap:14px}.kv div>:last-child{text-align:right}
+.back{margin-bottom:10px;display:inline-flex;gap:4px;align-items:center;text-decoration:none}
+.phone .back{min-height:44px;margin:-8px 0 0}
+.rev{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.phone .rev{grid-template-columns:minmax(0,1fr)}
+.shot{display:block;width:100%;height:230px;object-fit:cover}
+.pre{overflow:hidden}.pre .in2{padding:12px 14px}
+.decide{display:flex;gap:8px;padding:14px;border-top:1px solid var(--mist)}.decide .btn{flex:1}
+.veil{position:absolute;inset:0;background:#0b271d66;z-index:5}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100% - 28px);max-height:calc(100% - 28px);overflow:auto;background:var(--card);border-radius:12px;z-index:6;padding:18px;display:grid;gap:12px;box-shadow:0 20px 50px #0b271d59}
+.dlg h1{font-size:19px}.dlg .acts{justify-content:flex-end}
+.toast{z-index:9}
+.filters{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none;padding:3px}
+.filters button{border:1px solid var(--mist);background:var(--card);border-radius:8px;padding:7px 12px;white-space:nowrap}
+.phone .filters button{min-height:44px}
+.filters [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.num{text-align:right}
+.empty{padding:20px 14px;border-top:1px solid var(--mist);color:var(--leaf)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.phone .three{grid-template-columns:minmax(0,1fr)}
+.pc{padding:14px;display:grid;gap:8px;align-content:start}.pc .btn{justify-self:start}
+.morel{display:flex;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--mist);background:none;padding:14px;text-align:left;font-weight:600}.morel:first-child{border-top:0}
+.paper2{border:1px solid var(--mist);background:repeating-linear-gradient(#fff 0 21px,#e3e8e1 21px 22px);height:220px;display:grid;place-items:center;text-align:center;border-radius:6px}
+.paper2 span{background:#fff;padding:8px 14px}
+.login{flex:1;display:grid;place-items:center;padding:20px}.login form{width:340px;max-width:100%;display:grid;gap:14px;padding:22px}
+.login .brand{padding:0}
+.login input{font-size:22px;letter-spacing:.3em;text-align:center}
+.phone td,.phone th{padding:8px 10px}
+td{vertical-align:middle}.num{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="review">
+  <div class="seg" role="group" aria-label="Screen size"><button data-s="desk">Computer</button><button data-s="phone">Phone</button></div>
+  <p><b>Admin panel for your EasyBook team.</b> Working mockup. Hotels, prices and numbers are made up.</p>
+  <button class="pick" data-act="reset">Start over</button>
+</div>
+<div class="stage" id="stage"><div class="frame" id="frame"></div></div>
+<script>
+const I=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const ic={home:I('<path d="M4 12l8-8 8 8M6 10v10h12V10"/>'),app:I('<path d="M5 4h14v16H5zM8.5 12l2.5 2.5 4.5-5"/>'),own:I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),prop:I('<path d="M4 21V5l8-2v18M12 9l8 2v10M3 21h18M7 8h1M7 12h1M7 16h1M16 14h1M16 17h1"/>'),book:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),plan:I('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>'),plug:I('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>'),msg:I('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),web:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),tax:I('<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>'),log:I('<path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/>'),find:I('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),ok:I('<path d="M5 13l4 4L19 7"/>'),l:I('<path d="M14 6l-6 6 6 6"/>'),more:I('<path d="M5 12h0M12 12h0M19 12h0" stroke-width="3"/>'),out:I('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>')}
+const logo='<svg viewBox="0 0 22 14" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 0h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7A7 7 0 0 1 7 0Zm0 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg>'
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN')
+let O,PR,PL,BK,TP,FL,DM,TX,PG,LG,RF,page,rec,dlg,size='desk',toast='',timer,q,filter,ticks,logq
+function reset(){
+ PL=[{id:1,n:'Small',m:999,y:9990,r:10,msg:500},{id:2,n:'Growing',m:1999,y:19990,r:25,msg:1500},{id:3,n:'Trial',m:0,y:0,r:10,msg:200,trial:true}]
+ O=[{id:1,n:'White Town Rooms',c:'Puducherry',ph:'4410',plan:2,per:'Monthly',st:'Active',end:'24 Jan',left:28,rooms:15,msg:412,since:'12 Aug 2026'},
+  {id:2,n:'Silver Oak Estates',c:'Coorg',ph:'7725',plan:2,per:'Monthly',st:'Active',end:'30 Dec',left:3,rooms:18,msg:655,since:'3 Sep 2026'},
+  {id:3,n:'Backwater Families',c:'Alappuzha',ph:'1903',plan:1,per:'Yearly',st:'Active',end:'9 Oct 2027',left:286,rooms:9,msg:233,since:'9 Oct 2026'},
+  {id:4,n:'South Goa Stays',c:'Goa',ph:'5568',plan:3,per:'',st:'Trial',end:'8 Jan',left:12,rooms:7,msg:0,since:'25 Dec 2026'},
+  {id:5,n:'Mewar House Hotels',c:'Udaipur',ph:'3047',plan:2,per:'Monthly',st:'Grace',end:'24 Dec',left:-3,rooms:22,msg:981,since:'24 Jul 2026'}]
+ PR=[{id:1,o:4,n:'The Painted Huts',k:'Resort',st:'review',what:'New property',at:'26 Dec, 11:20 am',img:'goa-beach-huts.jpg',ad:'Plot 14, Agonda Beach Road, Canacona, Goa 403702',proof:'Lease agreement',rooms:[['Beach Hut',4,3200],['Family Hut',2,4600]]},
+  {id:2,o:3,n:'Stillwater Cottages',k:'Resort',st:'live',chg:true,what:'UPI ID changed',at:'27 Dec, 9:05 am',img:'alappuzha-water-cottages.jpg',ad:'Punnamada Lake Road, Alappuzha, Kerala 688006',proof:'Registration certificate',rooms:[['Lake Cottage',5,5200]],old:'stillwater@okbank',new:'backwaterfam@okbank'},
+  {id:3,o:3,n:'Canal Bank House',k:'Homestay',st:'live'},{id:4,o:4,n:'Palm Grove House',k:'Homestay',st:'changes'},{id:5,o:1,n:'Hotel Ochre',k:'Hotel',st:'live'},{id:6,o:1,n:'Thatch & Tamarind',k:'Homestay',st:'live'},{id:7,o:2,n:'Silver Oak Retreat',k:'Resort',st:'live'},{id:8,o:2,n:'Hammock Hill Home',k:'Homestay',st:'live'},{id:9,o:5,n:'Jal Bagh',k:'Resort',st:'live'},{id:10,o:5,n:'Neela Jharokha',k:'Hotel',st:'live'}]
+ BK=[['EB-2431','Asha K.',5,'27 to 30 Dec',11025,'Booked'],['EB-2430','Vikram S.',5,'28 to 30 Dec',8610,'Held, not paid'],['EB-2429','Rhea M.',7,'31 Dec to 2 Jan',16380,'Booked'],['EB-2428','Imran A.',9,'27 to 29 Dec',14700,'In room'],['EB-2427','Leela T.',5,'29 Dec to 2 Jan',18060,'Booked'],['EB-2426','George P.',2,'26 to 28 Dec',10920,'In room'],['EB-2425','Kavya N.',10,'25 to 27 Dec',9240,'Checked out'],['EB-2424','Dev R.',8,'3 to 5 Jan',7560,'Cancelled']].map(a=>({ref:a[0],g:a[1],p:a[2],d:a[3],a:a[4],s:a[5]}))
+ TP=[['Booking confirmed',46,46,0,'Approved'],['Payment link',31,29,2,'Approved'],['Check-in form',38,37,1,'Approved'],['Final invoice',22,22,0,'Approved'],['Plan renewal',3,3,0,'Approved'],['Thank you',0,0,0,'Rejected']].map(a=>({n:a[0],s:a[1],d:a[2],f:a[3],m:a[4]}))
+ FL=[{id:1,t:'Check-in form',p:5,ph:'1185',w:'Number is not on WhatsApp'},{id:2,t:'Payment link',p:9,ph:'6072',w:'Guest has blocked messages'},{id:3,t:'Payment link',p:7,ph:'2291',w:'WhatsApp was busy'}]
+ DM=[{id:1,d:'hotelochre.example',p:5,s:'Working',w:'Checked 10 minutes ago'},{id:2,d:'jalbagh.example',p:9,s:'Broken',w:'The domain no longer points to EasyBook'},{id:3,d:'silveroak.example',p:7,s:'Waiting',w:'Added today, waiting for the owner to set it up'}]
+ TX=[{f:'22 Sep 2025',now:true,a:1000,b:7500,r:[0,5,18]}]
+ PG=[{k:'Razorpay',w:'Online payments to the owner',on:true,u:4},{k:'UPI QR',w:'QR payments checked by the owner',on:true,u:5},{k:'WhatsApp',w:'Booking messages from EasyBook\'s number',on:true,u:5},{k:'Calendar sync',w:'Airbnb and Booking.com calendars',on:true,u:3}]
+ RF=[{id:1,o:2,a:1999,w:'Paid the same renewal twice on 26 Dec'}]
+ LG=[{t:'Today, 9:40 am',by:'Arjun',a:'Asked for changes',o:4,x:'Palm Grove House',w:'The electricity bill shows a different address.'},{t:'Today, 9:12 am',by:'Arjun',a:'Viewed proof',o:4,x:'Palm Grove House'},{t:'Yesterday, 5:30 pm',by:'Nisha',a:'Approved property',o:3,x:'Canal Bank House'},{t:'24 Dec, 2:15 pm',by:'Nisha',a:'Changed plan',x:'Growing',w:'New message allowance from January.'}]
+ page='home';rec=null;dlg=null;q='';logq='';filter='all';ticks={};toast=''}
+const own=id=>O.find(o=>o.id===+id),prop=id=>PR.find(p=>p.id===+id),plan=id=>PL.find(p=>p.id===id)
+const log=(a,o,x,w)=>LG.unshift({t:'Just now',by:'Nisha',a,o,x,w})
+const waiting=()=>PR.filter(p=>p.st==='review'||p.chg)
+const pst=p=>own(p.o).off||p.off?['Suspended','bad']:{review:['In review','wait2'],changes:['Changes asked','wait2'],approved:['Approved, not live','good'],live:['Live','good'],down:['Taken offline','bad']}[p.st]
+const ost=o=>o.off?['Suspended','bad']:o.st==='Active'?['Active','good']:o.st==='Trial'?['Trial','wait2']:['Payment late','bad']
+const tag=([t,c])=>`<span class="tag ${c}">${t}</span>`
+const oL=o=>`<button class="link" data-act="owner" data-id="${o.id}">${esc(o.n)}</button>`,pL=p=>`<button class="link" data-act="prop" data-id="${p.id}">${esc(p.n)}</button>`
+const head=(t,s='',x='')=>`<div class="head"><h1>${t}</h1><span class="mut">${s}</span>${x?`<span style="margin-left:auto">${x}</span>`:''}</div>`
+const sec=(t,b,n='')=>`<section class="panel"><header><h2>${t}</h2><span class="mut">${n}</span></header>${b}</section>`
+// one list, drawn as a table on a computer and as rows on a phone. The last cell is the action.
+const tbl=(h,R,none='Nothing here.')=>!R.length?`<p class="empty">${none}</p>`:size==='phone'?R.map(r=>`<div class="row"><div class="t"><b>${r[0]}</b>${r.slice(1,-1).map((c,i)=>c===''?'':`<small>${h[i+1]}: ${c}</small>`).join('')}</div>${r.at(-1)}</div>`).join(''):`<table><tr>${h.map((x,i)=>`<th class="${i===h.length-1?'num':''}">${x}</th>`).join('')}</tr>${R.map(r=>`<tr>${r.map((c,i)=>`<td class="${i===r.length-1?'num':''}">${c}</td>`).join('')}</tr>`).join('')}</table>`
+const stat=(l,v,s)=>`<div class="panel stat"><span class="mut">${l}</span><div class="big">${v}</div><small class="sm">${s}</small></div>`
+
+function jobs(){const J=[]
+ waiting().forEach(p=>J.push([ic.app,`${esc(p.n)}: ${p.what[0].toLowerCase()==="u"?p.what:p.what.toLowerCase()}`,`${own(p.o).n}, sent ${p.at}`,`<button class="btn p" data-act="review" data-id="${p.id}">Review</button>`]))
+ RF.forEach(r=>J.push([ic.plan,`Give back ${rs(r.a)} to ${own(r.o).n}`,r.w,`<button class="btn p" data-act="ask" data-k="refund" data-id="${r.id}">Mark refunded</button>`]))
+ DM.filter(d=>d.s==='Broken').forEach(d=>J.push([ic.web,`${d.d} is not working`,`${prop(d.p).n}. ${d.w}.`,`<button class="btn" data-act="check" data-id="${d.id}">Check again</button>`]))
+ O.filter(o=>!o.off&&o.left<=3&&!o.sent).forEach(o=>J.push([ic.own,o.left<0?`${o.n} is ${-o.left} days late paying`:`${o.n}: plan ends in ${o.left} days`,o.left<0?`New website bookings stop in ${7+o.left} days.`:`${plan(o.plan).n}, ${rs(plan(o.plan).m)} a month`,`<button class="btn" data-act="renew" data-id="${o.id}">Send renewal link</button>`]))
+ return J}
+function home(){const J=jobs(),v=[3,5,4,6,8,7,5,6,9,8,11,12,10,9],W=size==='phone'?330:560,H=190,x0=24,st=(W-x0)/14,bw=Math.min(20,st-6),y=n=>156-n*11,mx=Math.max(...v),dy=i=>14+i
+ const bars=v.map((n,i)=>{const cx=x0+st*(i+.5),l=cx-bw/2,t=y(n);return `<g class="bar" tabindex="0" role="img" aria-label="${dy(i)} Dec: ${n} bookings" data-tip="${dy(i)} Dec: ${n} bookings" data-x="${cx/W}" data-y="${t/H}"><rect x="${cx-st/2}" y="4" width="${st}" height="170" fill="transparent"/><path class="f" fill="#12372a" d="M${l} 156V${t+4}q0-4 4-4h${bw-8}q4 0 4 4V156z"/>${n===mx||i===13?`<text class="v" x="${cx}" y="${t-6}" text-anchor="middle">${n}</text>`:''}${i%(size==='phone'?3:2)===1||i===13?`<text x="${cx}" y="176" text-anchor="middle">${i===13?'Today':dy(i)}</text>`:''}</g>`}).join('')
+ return head('Sunday 27 December',J.length?`${J.length} things need your team`:'')+(J.length?`<section class="panel needs"><header><h2>Needs your team</h2><span>${J.length}</span></header>${J.map(j=>`<div class="row"><span class="ico">${j[0]}</span><div class="t"><b>${j[1]}</b><small>${j[2]}</small></div><div class="acts">${j[3]}</div></div>`).join('')}</section>`:'<section class="panel"><header><h2>Nothing needs your team right now</h2></header></section>')+`<div class="stats" style="margin:16px 0">${stat('Hotel owners',O.length,`${O.filter(o=>o.st==='Trial').length} on trial`)}${stat('Live properties',PR.filter(p=>pst(p)[0]==='Live').length,`of ${PR.length} added`)}${stat('Bookings, last 14 days',v.reduce((a,b)=>a+b),'Across all hotels')}${stat('Messages not delivered',FL.length,'Today')}</div><div class="cwrap">${sec('New bookings, last 14 days',`<div class="chart"><svg viewBox="0 0 ${W} ${H}">${[0,5,10].map(n=>`<line x1="${x0}" x2="${W}" y1="${y(n)}" y2="${y(n)}" stroke="#e3e8e1"/><text x="0" y="${y(n)+4}">${n}</text>`).join('')}${bars}</svg><div class="tip" hidden></div></div><details><summary>Show as a table</summary><table>${v.map((n,i)=>`<tr><th>${dy(i)} Dec</th><td>${n}</td></tr>`).join('')}</table></details>`)}${sec('Latest admin activity',LG.slice(0,4).map(l=>`<div class="row"><div class="t"><b>${l.a}: ${esc(l.x)}</b><small>${l.by}, ${l.t}</small></div></div>`).join(''))}</div>`}
+
+function approvals(){const p=rec&&prop(rec);if(p&&(p.st==='review'||p.chg))return review(p)
+ const W=waiting(),D=LG.filter(l=>/^(Approved|Asked|Accepted)/.test(l.a))
+ return head('Approvals',W.length?`${W.length} waiting, oldest first`:'No one is waiting')+`<div class="stack">${sec('Waiting',tbl(['Property','Owner','What to check','Sent',''],W.map(p=>[esc(p.n),own(p.o).n,p.what,p.at,`<button class="btn p" data-act="review" data-id="${p.id}">Review</button>`]),'All caught up. New properties appear here.'))}${sec('Decided lately',tbl(['Property','Decision','By','When',''],D.map(l=>[esc(l.x),l.a+(l.w?`<small class="sm">${esc(l.w)}</small>`:''),l.by,l.t,''])))}</div>`}
+function review(p){const o=own(p.o),c=!!p.chg,T=c?[['same','The new UPI ID belongs to this owner']]:[['name','The proof shows this owner or property'],['addr','The address on the proof matches'],['real','Photos, rooms and prices look real']],ok=T.every(t=>ticks[t[0]])
+ return `<button class="link back" data-act="go" data-k="approvals">${ic.l}Approvals</button>`+head(esc(p.n),`${p.what}, sent ${p.at}`)+`<div class="rev"><section class="panel pre"><img class="shot" src="../../../../apps/web/public/demo/${p.img}" alt="${esc(p.n)}"><div class="in2"><h2>${esc(p.n)}</h2><span class="mut">${p.k} in ${o.c}</span></div>${p.rooms.map(r=>`<div class="row"><div class="t"><b>${r[0]}</b><small>${r[1]} rooms</small></div><span>${rs(r[2])} a night + taxes</span></div>`).join('')}<div class="row"><button class="btn" data-act="later" data-n="The full website preview">Open website preview</button></div></section><div class="stack">${c?sec('What changed',`<div class="kv"><div><span class="mut">Old UPI ID</span><span>${p.old}</span></div><div><span class="mut">New UPI ID</span><b>${p.new}</b></div></div><p class="empty">The website stays live while you check. Guests already pay to the new ID.</p>`):''}${sec('Owner and proof',`<div class="kv"><div><span class="mut">Owner</span>${oL(o)}</div><div><span class="mut">Phone</span><span>Ends in ${o.ph}, checked by code</span></div><div><span class="mut">Address</span><span>${p.ad}</span></div><div><span class="mut">Proof</span><span>${p.proof}</span></div></div><div class="row"><button class="btn" data-act="proof" data-id="${p.id}">View proof</button><button class="btn" data-act="later" data-n="The map">Open map</button></div>`)}<section class="panel"><header><h2>Before you decide</h2></header>${T.map(t=>`<label class="tick"><input type="checkbox" id="t-${t[0]}" data-t="${t[0]}" ${ticks[t[0]]?'checked':''}><span>${t[1]}</span></label>`).join('')}<div class="decide"><button class="btn" data-act="ask" data-k="${c?'takedown':'changes'}" data-id="${p.id}">${c?'Take offline':'Ask for changes'}</button><button class="btn p" data-act="approve" data-id="${p.id}" ${ok?'':'disabled'}>${c?'Accept change':'Approve'}</button></div></section></div></div>`}
+
+const match=s=>s.toLowerCase().includes(q.trim().toLowerCase())
+function owners(){if(rec)return owner(own(rec));const F={all:['All',()=>1],trial:['Trial',o=>o.st==='Trial'],late:['Payment late',o=>o.st==='Grace'],off:['Suspended',o=>o.off]},L=O.filter(o=>q?match(o.n+o.c+o.ph+PR.filter(p=>p.o===o.id).map(p=>p.n)):F[filter][1](o))
+ return head('Owners',q?`${L.length} found`:'')+(q?'':`<div class="filters">${Object.entries(F).map(([k,v])=>`<button data-act="filter" data-k="${k}" aria-pressed="${k===filter}">${v[0]} ${O.filter(v[1]).length}</button>`).join('')}</div>`)+`<section class="panel">${tbl(['Owner','City','Properties','Plan','Ends','Status'],L.map(o=>[oL(o),o.c,PR.filter(p=>p.o===o.id).length,plan(o.plan).n,o.end,tag(ost(o))]),q?'No owner matches. Try a property name or the last 4 digits of the phone.':'No owners here.')}</section>`}
+function owner(o){const p=plan(o.plan),B=BK.filter(b=>prop(b.p).o===o.id)
+ return `<button class="link back" data-act="go" data-k="owners">${ic.l}Owners</button>`+head(esc(o.n),`${o.c}, joined ${o.since}`,tag(ost(o)))+`<div class="rev"><div class="stack">${sec('Properties',tbl(['Property','Type','Status',''],PR.filter(x=>x.o===o.id).map(x=>[pL(x),x.k,tag(pst(x)),''])))}${sec('Latest bookings',tbl(['Guest','Property','Dates','Total'],B.map(b=>[b.g,prop(b.p).n,b.d,rs(b.a)]),'No bookings yet.'))}${sec('Admin history',tbl(['What','By','When',''],LG.filter(l=>l.o===o.id).map(l=>[`${l.a}: ${esc(l.x)}${l.w?`<small class="sm">${esc(l.w)}</small>`:''}`,l.by,l.t,''])))}</div><div class="stack">${sec('Plan',`<div class="kv"><div><span class="mut">Plan</span><span>${p.n}${o.per?', '+o.per.toLowerCase():''}</span></div><div><span class="mut">${o.left<0?'Ended':'Ends'}</span><span>${o.end}</span></div><div><span class="mut">Rooms used</span><span>${o.rooms} of ${p.r}</span></div><div><span class="mut">Messages this month</span><span>${o.msg} of ${p.msg}</span></div><div><span class="mut">Phone</span><span>Ends in ${o.ph}</span></div></div>`+(o.st==='Trial'?'':`<div class="row"><button class="btn" data-act="renew" data-id="${o.id}">Send renewal link</button></div>`))}${sec(o.off?'Suspended':'Stop this owner',`<div class="kv"><p>${o.off?'All websites are offline. Staff can still see bookings and look after guests already booked.':'Takes every website offline and stops new bookings. Guests already booked are not affected.'}</p></div><div class="row">${o.off?`<button class="btn p" data-act="ask" data-k="restore" data-id="${o.id}">Restore owner</button>`:`<button class="btn d" data-act="ask" data-k="suspend" data-id="${o.id}">Suspend owner</button>`}</div>`)}</div></div>`}
+function props(){const L=PR.filter(p=>!q||match(p.n+own(p.o).n+own(p.o).c));return head('Properties',`${L.length} ${q?'found':'added'}`)+`<section class="panel">${tbl(['Property','Owner','City','Status',''],L.map(p=>{const s=pst(p)[0];return [pL(p),own(p.o).n,own(p.o).c,tag(pst(p)),s==='Live'?`<button class="btn d" data-act="ask" data-k="takedown" data-id="${p.id}">Take offline</button>`:s==='Taken offline'?`<button class="btn" data-act="ask" data-k="putback" data-id="${p.id}">Put back</button>`:s==='In review'?`<button class="btn" data-act="review" data-id="${p.id}">Review</button>`:'']}),'No property matches.')}</section>`}
+function books(){const L=BK.filter(b=>!q||match(b.ref+prop(b.p).n+own(prop(b.p).o).n));return head('Bookings',q?`${L.length} found`:'Latest across all hotels')+`<section class="panel">${tbl(['Booking','Guest','Property','Dates','Status','Total'],L.map(b=>[b.ref,b.g,prop(b.p).n,b.d,b.s,rs(b.a)]),'No booking matches. Search by booking number or hotel.')}</section><p class="mut" style="margin-top:12px">Guest phone numbers, IDs and messages are never shown to EasyBook staff.</p>`}
+function plans(){return head('Plans and payments','Sample names and prices')+(RF.length?`<section class="panel needs" style="margin-bottom:16px"><header><h2>Refunds to make</h2><span>${RF.length}</span></header>${RF.map(r=>`<div class="row"><div class="t"><b>${rs(r.a)} to ${own(r.o).n}</b><small>${r.w}. Refund it in Razorpay first.</small></div><div class="acts"><button class="btn p" data-act="ask" data-k="refund" data-id="${r.id}">Mark refunded</button></div></div>`).join('')}</section>`:'')+`<div class="three">${PL.map(p=>`<section class="panel pc"><h2>${esc(p.n)}</h2><div class="big" style="font-size:24px;font-weight:700">${p.trial?'Free for 14 days':rs(p.m)+' a month'}</div><span class="mut">${p.trial?'':`or ${rs(p.y)} a year. `}Up to ${p.r} rooms, ${p.msg.toLocaleString('en-IN')} messages a month</span><span class="mut">${(n=>n+(n===1?' owner':' owners'))(O.filter(o=>o.plan===p.id).length)}</span><button class="btn" data-act="ask" data-k="plan" data-id="${p.id}">Edit plan</button></section>`).join('')}</div>${sec('Owners and renewals',tbl(['Owner','Plan','Ends','Status',''],O.slice().sort((a,b)=>a.left-b.left).map(o=>[oL(o),plan(o.plan).n+(o.per?', '+o.per.toLowerCase():''),o.end,tag(ost(o)),o.st==='Trial'?'':o.sent?`<span class="done">${ic.ok}Link sent</span>`:`<button class="btn" data-act="renew" data-id="${o.id}">Send link</button>`])))}`}
+function plugins(){return head('Plugins','Turned on for all plans')+`<section class="panel">${tbl(['Plugin','What it does','Owners using it','Status',''],PG.map((p,i)=>[p.k,p.w,p.u,tag(p.on?['On','good']:['Off','bad']),p.on?`<button class="btn d" data-act="ask" data-k="plugoff" data-id="${i}">Turn off</button>`:`<button class="btn" data-act="ask" data-k="plugon" data-id="${i}">Turn on</button>`]))}</section>`}
+function msgs(){return head('Messages','Today')+`<div class="stack">${sec('Not delivered',tbl(['Message','Hotel','Guest number','Reason',''],FL.map(f=>[f.t,prop(f.p).n,'Ends in '+f.ph,f.w,`<button class="btn" data-act="resend" data-id="${f.id}">Send again</button>`]),'Every message was delivered.'),FL.length)}${sec('By message type',tbl(['Message','Sent','Delivered','Not delivered','Meta approval'],TP.map(t=>[t.n,t.s,t.d,t.f,tag([t.m,t.m==='Approved'?'good':'bad'])])))}</div>`}
+function domains(){return head('Domains','Owners\' own website addresses')+`<section class="panel">${tbl(['Domain','Hotel','Details','Status',''],DM.map(d=>[d.d,prop(d.p).n,d.w,tag([d.s,{Working:'good',Broken:'bad',Waiting:'wait2'}[d.s]]),d.s==='Working'?'':`<button class="btn" data-act="check" data-id="${d.id}">Check again</button>`]))}</section>`}
+const slab=(t,p)=>p<=t.a?t.r[0]:p<=t.b?t.r[1]:t.r[2],exs=t=>[999,2500,8000].map(p=>`<div><span class="mut">${rs(p)} room</span><span>${slab(t,p)}% = ${rs(Math.round(p*slab(t,p))/100)}</span></div>`).join('')
+function tax(){return head('Tax rates','Sample rates. Your CA must confirm them',`<button class="btn p" data-act="ask" data-k="tax">Add new rates</button>`)+`<div class="stack">${TX.map((t,i)=>sec(t.now?'In use now':'Starts '+t.f,tbl(['Room price a night','GST',''],[[`Up to ${rs(t.a)}`,t.r[0]+'%',''],[`${rs(t.a+1)} to ${rs(t.b)}`,t.r[1]+'%',''],[`Above ${rs(t.b)}`,t.r[2]+'%','']])+(t.now?'':`<div class="row"><button class="btn d" data-act="droptax" data-i="${i}">Remove before it starts</button></div>`),t.now?'Since '+t.f:'')).join('')}</div><p class="mut" style="margin-top:12px">Rates in use cannot be edited. Bookings already made keep their tax.</p>`}
+function logs(){const L=LG.filter(l=>!logq||(l.by+l.a+l.x+(l.o?own(l.o).n:'')).toLowerCase().includes(logq.toLowerCase()));return head('Activity log','Cannot be edited or deleted',`<button class="btn" data-act="later" data-n="The CSV download">Download CSV</button>`)+`<label class="f" style="margin-bottom:12px;max-width:340px"><span>Filter by admin, owner or action</span><input id="lq" data-lq value="${esc(logq)}"></label><section class="panel">${tbl(['What','Owner','Reason','By','When'],L.map(l=>[`${l.a}: ${esc(l.x)}`,l.o?own(l.o).n:'',esc(l.w||''),l.by,l.t]),'Nothing matches.')}</section>`}
+const NAV=[['home','Overview',ic.home],['approvals','Approvals',ic.app],['owners','Owners',ic.own],['props','Properties',ic.prop],['books','Bookings',ic.book],['plans','Plans & payments',ic.plan],['msgs','Messages',ic.msg],['domains','Domains',ic.web],['plugins','Plugins',ic.plug],['tax','Tax rates',ic.tax],['logs','Activity log',ic.log]]
+const cnt=k=>k==='approvals'?waiting().length:0
+const more=()=>head('More')+`<section class="panel">${[...NAV.slice(3),['out','Sign out',ic.out]].map(n=>`<button class="morel" data-act="go" data-k="${n[0]}">${n[2]}${n[1]}</button>`).join('')}</section>`
+
+// questions: every change asks for a reason and is written to the activity log
+const D={
+ changes:{t:x=>`Ask ${x.n} for changes`,b:'The owner gets your words on WhatsApp and in EasyBook.',l:'What should the owner fix?',go:'Send to owner',of:prop,do(x,w){x.st='changes';log('Asked for changes',x.o,x.n,w);rec=null;say('Sent to the owner')}},
+ takedown:{t:x=>`Take ${x.n} offline?`,b:'The website closes and takes no new bookings. Guests already booked are not affected.',l:'Reason',go:'Take offline',red:1,type:1,of:prop,do(x,w){x.st='down';x.chg=false;rec=null;log('Took property offline',x.o,x.n,w);say(x.n+' is offline')}},
+ putback:{t:x=>`Put ${x.n} back online?`,b:'The website opens and can take bookings again.',l:'Reason',go:'Put back',of:prop,do(x,w){x.st='live';log('Put property back',x.o,x.n,w);say(x.n+' is live')}},
+ suspend:{t:x=>`Suspend ${x.n}?`,b:x=>`${PR.filter(p=>p.o===x.id).map(p=>p.n).join(' and ')} go offline and take no new bookings. Payments already started are kept.`,l:'Reason',go:'Suspend owner',red:1,type:1,of:own,do(x,w){x.off=true;log('Suspended owner',x.id,x.n,w);say(x.n+' is suspended')}},
+ restore:{t:x=>`Restore ${x.n}?`,b:'Each property goes back to how it was before.',l:'Reason',go:'Restore owner',of:own,do(x,w){x.off=false;log('Restored owner',x.id,x.n,w);say(x.n+' is restored')}},
+ refund:{t:x=>`Mark ${rs(x.a)} as refunded?`,b:x=>`Do this after refunding ${own(x.o).n} in Razorpay. EasyBook does not send the money.`,l:'Razorpay refund number',min:6,go:'Mark refunded',of:id=>RF.find(r=>r.id===+id),do(x,w){RF=RF.filter(r=>r!==x);log('Marked refund done',x.o,rs(x.a),w);say('Refund marked as done')}},
+ plugoff:{t:x=>`Turn off ${x.k}?`,b:x=>`${x.u} owners stop using it for new bookings. Payments already started still finish.`,l:'Reason',go:'Turn off',red:1,of:i=>PG[i],do(x,w){x.on=false;log('Turned off plugin',0,x.k,w);say(x.k+' is off')}},
+ plugon:{t:x=>`Turn on ${x.k}?`,b:'Owners can use it again straight away.',l:'Reason',go:'Turn on',of:i=>PG[i],do(x,w){x.on=true;log('Turned on plugin',0,x.k,w);say(x.k+' is on')}}}
+const F1=(k,l,m='numeric')=>`<label class="f"><span>${l}</span><input id="v-${k}" data-v="${k}" inputmode="${m}" autocomplete="off" value="${esc(dlg.v[k]??'')}"></label>`
+function dialog(){const er=dlg.e?`<p class="err" role="alert">${dlg.e}</p>`:'',box=(t,b,go,red)=>`<div class="veil" data-act="closed"></div><section class="dlg" role="dialog" aria-modal="true" aria-label="${esc(t)}"><h1>${esc(t)}</h1>${b}${er}<div class="acts"><button class="btn" data-act="closed">${go?'Go back':'Close'}</button>${go?`<button class="btn p ${red?'d':''}" data-act="yes">${go}</button>`:''}</div></section>`
+ if(dlg.k==='proof'){const p=prop(dlg.id);return box(p.proof,`<div class="paper2"><span>Sample ${p.proof.toLowerCase()}<br><span class="mut">The real file opens here</span></span></div><p class="mut">This view was added to the activity log. The link closes after 60 seconds.</p>`)}
+ if(dlg.k==='plan'){const t=plan(+dlg.id).trial;return box('Edit plan',`${F1('n','Plan name','text')}<div class="g2">${t?'':F1('m','Price a month')+F1('y','Price a year')}${F1('r','Most rooms')}${F1('msg','Messages a month')}</div>${F1('w','Reason','text')}<p class="mut">Owners on this plan keep today's price and limits until they renew.</p>`,'Save plan')}
+ if(dlg.k==='tax')return box('Add new tax rates',`<label class="f"><span>Starts on</span><select id="v-f" data-v="f">${['28 Dec 2026','1 Jan 2027','1 Feb 2027','1 Apr 2027'].map(d=>`<option ${d===dlg.v.f?'selected':''}>${d}</option>`).join('')}</select></label><div class="g2">${F1('a','First limit (₹)')}${F1('r0','GST up to first limit (%)')}${F1('b','Second limit (₹)')}${F1('r1','GST up to second limit (%)')}</div>${F1('r2','GST above second limit (%)')}<div class="panel"><header><h2>Check with examples</h2></header><div class="kv" id="ex">${exs(txv())}</div></div>${F1('w','Reason','text')}`,'Save rates')
+ const d=D[dlg.k],x=d.of(dlg.id),m=dlg.v.w||'';return box(d.t(x),`<p>${typeof d.b==='function'?d.b(x):d.b}</p><label class="f"><span>${d.l}</span>${d.min?`<input id="v-w" data-v="w" autocomplete="off" value="${esc(m)}">`:`<textarea id="v-w" data-v="w">${esc(m)}</textarea>`}</label>${d.type?`<label class="f"><span>Type ${esc(x.n)} to confirm</span><input id="v-c" data-v="c" autocomplete="off" value="${esc(dlg.v.c||'')}"></label>`:''}`,d.go,d.red)}
+const txv=()=>({a:+dlg.v.a,b:+dlg.v.b,r:[+dlg.v.r0,+dlg.v.r1,+dlg.v.r2]})
+function yes(){const v=dlg.v,w=(v.w||'').trim(),fail=e=>{dlg.e=e;draw()},pos=k=>Number.isInteger(+v[k])&&+v[k]>0
+ if(dlg.k==='plan'){const p=plan(+dlg.id);if(!v.n.trim())return fail('Enter a plan name.');if((!p.trial&&(!pos('m')||!pos('y')))||!pos('r')||!pos('msg'))return fail('Prices and limits must be whole numbers above 0.');if(w.length<10)return fail('Write a reason of at least 10 letters.');Object.assign(p,{n:v.n.trim(),m:+v.m,y:+v.y,r:+v.r,msg:+v.msg});log('Changed plan',0,p.n,w);say('Plan saved')}
+ else if(dlg.k==='tax'){const t=txv();if(!pos('a')||!pos('b')||t.b<=t.a)return fail('The second limit must be higher than the first.');if(['r0','r1','r2'].some(k=>v[k]===''||!(+v[k]>=0&&+v[k]<=100)))return fail('Each GST rate must be from 0 to 100.');if(w.length<10)return fail('Write a reason of at least 10 letters.');TX=TX.filter(x=>x.now||x.f!==v.f);TX.push({...t,f:v.f});log('Added tax rates',0,'From '+v.f,w);say('New rates start on '+v.f)}
+ else{const d=D[dlg.k],x=d.of(dlg.id);if(w.length<(d.min||10))return fail(d.min?'Enter the refund number from Razorpay.':'Write at least 10 letters, so others understand why.');if(w.length>500)return fail('Keep it under 500 letters.');if(d.type&&(v.c||'').trim().toLowerCase()!==x.n.toLowerCase())return fail(`Type "${esc(x.n)}" exactly to confirm.`);d.do(x,w)}
+ dlg=null;draw()}
+let prev=''
+function draw(){const f=document.getElementById('frame'),A=document.activeElement,aid=A?.id,sel=A?.selectionStart,key=page+rec+!!dlg+size,ms=f.querySelector('.main')?.scrollTop||0,same=f.dataset.p===page+rec
+ f.className='frame '+size;f.dataset.p=page+rec
+ const N=(n,c='nav')=>`<button class="${c} ${n[0]===page?'on':''}" ${n[0]===page?'aria-current="page"':''} data-act="go" data-k="${n[0]}">${n[2]}<span>${n[1]}</span>${c&&cnt(n[0])?`<span class="n">${cnt(n[0])}</span>`:''}</button>`
+ f.innerHTML=page==='out'?`<div class="login"><form class="panel" data-login><div class="brand">${logo}EasyBook Admin</div><div><h1 style="font-size:22px">Enter your code</h1><p class="mut">Open your authenticator app and type the 6-digit code.</p></div><label class="f"><span>6-digit code</span><input id="code" inputmode="numeric" maxlength="6" autocomplete="off"></label><span class="err" id="ce"></span><button class="btn p">Sign in</button><p class="mut">In this mockup, any 6 numbers work.</p></form></div>`:`<nav class="side"><div class="brand">${logo}EasyBook</div><div class="who">Admin, signed in as Nisha</div>${NAV.map(n=>N(n)).join('')}<span class="gap"></span>${N(['out','Sign out',ic.out])}</nav><div class="body"><div class="top"><label class="search">${ic.find}<input id="q" data-q aria-label="Search owners, properties and bookings" placeholder="Owner, property, city or phone ending" value="${esc(q)}"></label><span class="gap"></span></div><main class="main">${{home,approvals,owners,props,books,plans,plugins,msgs,domains,tax,logs,more}[page]()}</main></div><nav class="tabs">${[NAV[0],NAV[1],NAV[2],NAV[4],['more','More',ic.more]].map(n=>N(n,'')).join('')}</nav>${dlg?dialog():''}`
+ if(toast)f.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${toast}</div>`)
+ if(same&&f.querySelector('.main'))f.querySelector('.main').scrollTop=ms
+ f.style.zoom=size==='desk'?Math.min(1,(document.getElementById('stage').clientWidth-28)/1280):1
+ document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===size))
+ const b=aid&&document.getElementById(aid);if(b){b.focus({preventScroll:true});try{b.setSelectionRange(sel,sel)}catch{}}else if(dlg&&key!==prev)f.querySelector('.dlg input,.dlg textarea,.dlg button')?.focus({preventScroll:true})
+ prev=key}
+function say(t){toast=esc(t);clearTimeout(timer);timer=setTimeout(()=>{toast='';document.querySelector('.toast')?.remove()},3200)}
+const act={reset(){reset()},closed(){dlg=null},go(d){page=d.k;rec=null;dlg=null;q='';filter='all'},filter(d){filter=d.k},
+ later(d){say(d.n+' is not part of this mockup')},
+ review(d){page='approvals';rec=+d.id;ticks={}},owner(d){page='owners';rec=+d.id;q='';log('Viewed owner',+d.id,own(d.id).n)},prop(d){const p=prop(d.id);if(p.st==='review'||p.chg)act.review(d);else act.owner({id:p.o})},
+ proof(d){const p=prop(d.id);log('Viewed proof',p.o,p.n);dlg={k:'proof',id:d.id,v:{}}},
+ ask(d){dlg={k:d.k,id:d.id,v:{}};if(d.k==='plan'){const p=plan(+d.id);dlg.v={n:p.n,m:p.m,y:p.y,r:p.r,msg:p.msg}}if(d.k==='tax'){const t=TX[0];dlg.v={f:'1 Apr 2027',a:t.a,b:t.b,r0:t.r[0],r1:t.r[1],r2:t.r[2]}}},yes,
+ approve(d){const p=prop(d.id),c=p.chg;if(c)p.chg=false;else p.st='approved';log(c?'Accepted change':'Approved property',p.o,p.n,c?p.what:'');rec=null;say(c?'Change accepted':`${p.n} approved. The owner can publish it now`)},
+ renew(d){const o=own(d.id);o.sent=true;log('Sent renewal link',o.id,o.n);say('Renewal link sent to '+o.n)},
+ check(d){const x=DM.find(z=>z.id===+d.id);log('Checked domain',prop(x.p).o,x.d);if(x.s==='Waiting'){say('Still waiting for the owner to set it up')}else{x.s='Working';x.w='Checked just now';say(x.d+' is working again')}},
+ resend(d){const x=FL.find(z=>z.id===+d.id);if(x.w!=='WhatsApp was busy')return say('Still not delivered. '+x.w);FL=FL.filter(z=>z!==x);const t=TP.find(z=>z.n===x.t);t.f--;t.d++;say('Delivered')},
+ droptax(d){const t=TX.splice(+d.i,1)[0];log('Removed future tax rates',0,'From '+t.f);say('Removed')}}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){size=s.dataset.s;if(page==='more')page='home';return draw()}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const k=b.dataset.act;act[k](b.dataset);if(k!=='yes')draw()})
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.q!==undefined){q=t.value;rec=null;if(!['owners','props','books'].includes(page))page='owners';draw()}else if(d.lq!==undefined){logq=t.value;draw()}else if(d.v){dlg.v[d.v]=t.value;const x=document.getElementById('ex');if(x)x.innerHTML=exs(txv())}})
+document.addEventListener('change',e=>{if(e.target.dataset.t){ticks[e.target.dataset.t]=e.target.checked;draw()}})
+document.addEventListener('submit',e=>{e.preventDefault();if(/^\d{6}$/.test(document.getElementById('code').value)){page='home';draw()}else document.getElementById('ce').textContent='Type all 6 numbers.'})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg){dlg=null;draw()}})
+function tip(e){const g=e.target.closest?.('.bar'),t=document.querySelector('.tip');if(!t)return;if(!g){t.hidden=true;return}const s=g.closest('svg');t.hidden=false;t.textContent=g.dataset.tip;t.style.left=14+g.dataset.x*s.clientWidth+'px';t.style.top=g.dataset.y*s.clientHeight-8+'px'}
+document.addEventListener('mouseover',tip);document.addEventListener('focusin',tip)
+addEventListener('resize',draw)
+reset();draw()
+</script>
+</body>
+</html>
