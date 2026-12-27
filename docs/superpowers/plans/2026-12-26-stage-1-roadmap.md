@@ -5,6 +5,7 @@ Specs:
 - `docs/superpowers/specs/2026-12-26-easybook-stage-1-design.md` (approved)
 - `docs/superpowers/specs/2026-12-26-easybook-additions-design.md` (approved; WhatsApp replies, reviews, pricing advice and EasyBook's landing page)
 - `docs/superpowers/specs/2026-12-27-dashboards-design.md` (approved; hotel dashboard and admin panel, with its own build steps)
+- `docs/superpowers/specs/2026-12-27-owner-dashboard-design.md` (approved; requests, shared folder, camps, experiences, taxis, groups, agents, companies)
 
 EasyBook is several connected systems, so it is built in parts. Each part works and can be tested on its own.
 
@@ -42,8 +43,9 @@ An engine is an API module. Names here are fixed, so parts can be planned separa
 | Bookings | Holds, requests, status changes | `HoldService.create`, `LifecycleService` | 1 |
 | Events | Live screens, reliable follow-up work | `outbox` rows, `OutboxService.on(type, handler)` | 1, extended in 5 |
 | Sites | Website content, publishing, domains, photos | `SitesService.publish`, `PhotosService` | 3 |
-| Payments | Razorpay, UPI QR, cash, refunds | `PaymentsService.paidPaise(tenantId, bookingId)`; events `payment.received`, `payment.claimed`, `refund.updated` | 4 |
-| Billing | Guest bills, GST invoices, PDFs | `InvoicesService.documentUrl(tenantId, bookingId, 'proforma' or 'final')`; event `invoice.issued` | 4 |
+| Payments | Razorpay, UPI QR, cash, refunds | `PaymentsService.paidPaise(tenantId, folderId)`; events `payment.received`, `payment.claimed`, `refund.updated` | 4 |
+| Billing | Guest bills, GST invoices, PDFs | `InvoicesService.documentUrl(tenantId, folderId, invoiceId)`; event `invoice.issued` | 4 |
+| Folders | One place for each customer's bookings and requests | `openFolder`, `bookingChanged`, `FolderService` | D1 |
 | Messaging | WhatsApp sending, codes, delivery | `MessagingService.queue`, `PhoneCodeService` | 5 |
 | Check-in | Guest form and private ID photos | `CheckinService` | 5 |
 | Plans | Limits, trial, renewals | `EntitlementsService` | 6 |
@@ -61,7 +63,7 @@ An engine is an API module. Names here are fixed, so parts can be planned separa
 | **1. Booking core** | API that cannot double-book | Nothing | [Written](2026-12-26-part-1-booking-core.md); Task 1 of 11 done |
 | **2. PMS web app** | Sign-up, rooms, drag calendar, check-in and out, housekeeping, team. First deployment | Part 1; hosting accounts | Write before building |
 | **3. Websites and landing page** | EasyBook landing page, owner websites, gallery, editor, booking flow, domains | Part 1; Part 2's console shell for the editor | [Written](2026-12-26-part-3-websites-and-landing.md) |
-| **4. Payments and invoices** | Razorpay, UPI QR, cash, refunds, GST invoices | Parts 2 and 3; CA review | Write after CA review |
+| **4. Payments and invoices** | Razorpay, UPI QR, cash, refunds, GST invoices, all on the customer's folder | Parts 2 and 3; D1; CA review | Write after CA review |
 | **5. WhatsApp messages and check-in** | Codes, booking messages, check-in form | Part 4; Meta approval | [Written](2026-12-26-part-5-and-8-whatsapp.md), Tasks 1 to 5 |
 | **6. Admin and plans** | Approval queue, plans, renewals, plugins, tax rates, audit | Parts 4 and 5 | [Written](2026-12-26-part-6-admin.md) |
 | **7. Calendar sync and launch** | iCal, reports, daily room counts for Part 10, load tests, backups, full journey tests | Parts 1 to 6 | Write before building; includes Task 1 of Part 10 |
@@ -71,11 +73,30 @@ An engine is an API module. Names here are fixed, so parts can be planned separa
 | **10. Pricing advice** | Suggestions with Apply and Ignore | Parts 1, 2, 3, 5 and 6; some booking history | [Written](2026-12-26-part-10-pricing-advice.md) |
 | **11. ChatGPT connection** | Add properties, prices and content from ChatGPT | Parts 1 to 3 and 6; OpenAI review | Write after a small login test |
 
-Launch does not wait for Parts 8 to 11. Part 11 is still stage 1 work, as the approved design says. Part 8 comes first after launch because it solves the owners' daily problem. It can start earlier if Meta approves EasyBook sooner.
+Launch does not wait for Parts 8 to 11. Part 11 is still stage 1 work, as the approved design says. Part 8 comes first after launch, then D2 to D7 (below), because it solves the owners' daily problem. It can start earlier if Meta approves EasyBook sooner.
 
 Plans written ahead are checked against the real code before their part starts. Names in the engine table change only by editing this file.
 
 Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter apps, marketplace, AI landing page builder.
+
+## Owner dashboard, in steps
+
+The [owner dashboard design](../specs/2026-12-27-owner-dashboard-design.md) adds these. Each gets its own plan just before it starts.
+
+| Step | Covers | Needs |
+|---|---|---|
+| D1. Requests and folder | Requests list, phone entry, reminders, one folder for every booking. [Plan written](2026-12-28-requests-and-folder.md) | Part 1 Tasks 7 to 10; dashboards steps 1 and 2. **Before Part 4** |
+| D2. Camps | Tents, seasons, prices per person | Parts 3 and 4; after Part 8 |
+| D3. Experiences | Sessions, seats, guides | D2 |
+| D4. Taxis | Vehicles, trips, driver link | D3, Part 5 |
+| D5. Groups | Offers, joint holds, guest lists | D2 to D4 |
+| D6. Travel agents | Agent page and prices | D5, Part 5 |
+| D7. Companies | Pay later, money owed, statements | D6; CA check |
+
+- **Order after launch, chosen by the client:** Part 8, D2 to D7, then Parts 9, 10 and 11.
+- Part 3 also gains the "Ask us" form, more pages, SEO settings and destination pages.
+- Part 6 also gains automatic plan renewal; payment links stay.
+- Part 8 also opens a folder for each possible guest.
 
 ## Dashboards, in steps
 
@@ -98,12 +119,12 @@ The [dashboards design](../specs/2026-12-27-dashboards-design.md) splits Parts 2
 
 - `/` is now the guest landing page and `/stays` the results page, with filters, sorting and counts. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
 - Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
-- Migrations up to `0007_stay_dates.sql` are taken, so Part 3's becomes `0008` and later parts move on too. It extends the `property_photos` table that already exists.
+- Migrations up to `0007_stay_dates.sql` are taken, `0008` is used by the photo tour and `0009` by missed searches, so Part 3's becomes `0010` and later parts move on too. It extends the `property_photos` table that already exists.
 - Stays can be browsed by category. A category is an amenity from `STAY_CATEGORIES`, so owners need no extra setting.
 - "Tonight's offer" is a date price at least 5% below that weekday's usual price, while a room is free. Owners set it with the date prices of Part 1; there is no separate discount to build.
 - Search by dates uses `listing_stay` in the database: price order and extra guests as in Part 1 Task 2, minimum nights, and one unit free on every night. It does not move other bookings to make space, so Task 7 may find a room where the search shows none, but never the other way round. Keep the two in step.
 - Pricing advice (Part 10) can suggest cuts that qualify as "Tonight's offer". Client decision on 2026-12-27: tell the owner before Apply; the cut can still appear as an offer.
-- **Before real guests use the stays pages,** record searches that found no room: `DemandService.recordMiss` and `demand_misses` from Part 3 Task 4. This history cannot be recovered later. Count a miss when a guest checks dates on one stay's own page, not for every full stay left out of a results page, which would inflate demand.
+- Searches that found no room are recorded in `demand_misses` (`DemandService`, migration `0009`) when a guest checks dates on one stay's own page. Results pages add nothing, because every full stay they leave out would inflate demand. Each visitor's search counts once a day, and nothing about the visitor is stored. Owner websites (Part 3 Task 4) reuse it.
 - "Trending" is the four most viewed stays of the last 7 days, counted once per visitor and day, with at least 20 views.
 - `pnpm dev` starts everything locally and `pnpm seed` adds 24 demo stays.
 

@@ -12,6 +12,7 @@ import { AuthGuard } from './identity/auth.guard.js'
 import { TenantsController } from './identity/tenants.controller.js'
 import { PropertiesController } from './properties/properties.controller.js'
 import { PropertiesService } from './properties/properties.service.js'
+import { DemandService } from './stays/demand.service.js'
 import { StaysController } from './stays/stays.controller.js'
 import { StaysService } from './stays/stays.service.js'
 
@@ -29,6 +30,7 @@ class ApiModule {
         },
         AuthGuard,
         StaysService,
+        DemandService,
         PropertiesService,
       ],
     }
