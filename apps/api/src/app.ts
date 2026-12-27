@@ -3,18 +3,17 @@ import { type DynamicModule, Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify'
 import { createRemoteJWKSet } from 'jose'
-import { AvailabilityService } from './availability/availability.service.js'
-import { InventoryRepo } from './availability/inventory.repo.js'
-import { PricingRepo } from './availability/pricing.repo.js'
-import { HoldService } from './bookings/hold.service.js'
-import { LifecycleService } from './bookings/lifecycle.service.js'
+import { BOOKING_SERVICES } from './bookings/booking.providers.js'
 import { PublicBookingsController } from './bookings/public.controller.js'
 import { StaffBookingsController } from './bookings/staff.controller.js'
+import { StaffBookingsService } from './bookings/staff-bookings.service.js'
 import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
 import { KEY_SET } from './common/tokens.js'
 import { type AppOptions, CoreModule } from './core.module.js'
+import { EventStreams } from './events/event-streams.js'
+import { EventsController } from './events/events.controller.js'
 import { AuthGuard } from './identity/auth.guard.js'
 import { TenantsController } from './identity/tenants.controller.js'
 import { PropertiesController } from './properties/properties.controller.js'
@@ -36,6 +35,7 @@ class ApiModule {
         PropertiesController,
         PublicBookingsController,
         StaffBookingsController,
+        EventsController,
       ],
       providers: [
         {
@@ -46,11 +46,9 @@ class ApiModule {
         StaysService,
         DemandService,
         PropertiesService,
-        InventoryRepo,
-        PricingRepo,
-        AvailabilityService,
-        HoldService,
-        LifecycleService,
+        ...BOOKING_SERVICES,
+        EventStreams,
+        StaffBookingsService,
       ],
     }
   }

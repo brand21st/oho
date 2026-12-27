@@ -26,6 +26,8 @@ export interface TestApp {
     options?: { token?: string; body?: unknown; ip?: string; headers?: Record<string, string> },
     // biome-ignore lint/suspicious/noExplicitAny: tests check the shape of each answer
   ): Promise<{ status: number; body: any; text: string; headers: Record<string, unknown> }>
+  /** Starts listening, for tests that need a real connection. Returns the address. */
+  listen(): Promise<string>
   now(): Date
   setNow(now: Date): void
   options: AppOptions
@@ -110,6 +112,7 @@ export async function startTestApp(
         headers: response.headers,
       }
     },
+    listen: () => api.listen(0, '127.0.0.1').then(() => api.getUrl()),
     now: () => now,
     setNow(value) {
       now = value

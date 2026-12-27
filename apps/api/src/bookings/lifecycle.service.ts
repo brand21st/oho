@@ -23,7 +23,7 @@ import { HoldService } from './hold.service.js'
 
 const { bookings, bookingUnits, properties, units, unitNights } = schema
 
-interface Moment {
+export interface Moment {
   now: Date
   today: LocalDate
 }
@@ -146,11 +146,7 @@ export class LifecycleService {
     let total = 0
     for (const { tenant_id: tenantId, property_id: propertyId } of due) {
       try {
-        const ended = await withTenant(this.db, tenantId, async (tx) => {
-          await lockProperty(tx, propertyId)
-          return this.inventory.expireDue(tx, propertyId, now, indiaToday(now))
-        })
-        total += ended.length
+        total += await this.expireProperty(tenantId, propertyId)
       } catch (error) {
         // One property's trouble must not keep rooms of the others blocked.
         this.logger.error(`Could not end the holds of ${propertyId}: ${describeError(error)}`)
@@ -159,7 +155,17 @@ export class LifecycleService {
     return total
   }
 
-  private asStaff<T>(
+  /** Ends this property's holds and requests that ran out. Returns how many. */
+  expireProperty(tenantId: string, propertyId: string): Promise<number> {
+    return withTenant(this.db, tenantId, async (tx) => {
+      await lockProperty(tx, propertyId)
+      const now = this.clock.now()
+      return (await this.inventory.expireDue(tx, propertyId, now, indiaToday(now))).length
+    })
+  }
+
+  /** Runs `work` on a booking this person may act on, once it is the property's turn. */
+  asStaff<T>(
     actor: Actor,
     bookingId: string,
     work: (tx: Tx, booking: BookingRow, moment: Moment) => Promise<T>,
