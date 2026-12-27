@@ -1,4 +1,3 @@
-import { AppError } from '@easybook/contracts'
 import type { CreateHold } from '@easybook/contracts/schemas'
 import { type Db, lockProperty, schema, withTenant } from '@easybook/db'
 import {
@@ -10,7 +9,7 @@ import {
   stayNights,
 } from '@easybook/domain'
 import { Inject, Injectable } from '@nestjs/common'
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { AvailabilityService, publishedProperty } from '../availability/availability.service.js'
 import { InventoryRepo, roomUnavailable } from '../availability/inventory.repo.js'
 import { PricingRepo } from '../availability/pricing.repo.js'
@@ -24,6 +23,7 @@ import {
   accessToken,
   type BookingRow,
   currentStatus,
+  earlierBooking,
   insertBooking,
   sha256,
 } from './booking.store.js'
@@ -63,16 +63,8 @@ export class HoldService {
       const property = await publishedProperty(tx, propertyId) // it may have changed while waiting
       const now = this.clock.now()
       const today = indiaToday(now)
-      const [earlier] = await tx
-        .select()
-        .from(bookings)
-        .where(
-          and(eq(bookings.propertyId, propertyId), eq(bookings.idempotencyKey, idempotencyKey)),
-        )
-      if (earlier) {
-        if (earlier.requestHash === requestHash) return this.toHold(earlier)
-        throw new AppError('IDEMPOTENCY_MISMATCH', 'This key was used for another booking')
-      }
+      const earlier = await earlierBooking(tx, propertyId, idempotencyKey, requestHash)
+      if (earlier) return this.toHold(earlier)
 
       assertBookableStay(input.checkIn, input.checkOut, today)
       if (!(await this.pricing.isActive(tx, propertyId, input.listingId))) throw notFound()

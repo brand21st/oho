@@ -149,6 +149,29 @@ export class InventoryRepo {
   }
 
   /**
+   * The rooms staff chose, if they suit the booking and nobody has them. `current` rooms are always
+   * allowed, even when they have left the listing since. No other stay is moved for this.
+   */
+  choose(
+    snapshot: InventorySnapshot,
+    booking: { listingId: string; nights: LocalDate[]; quantity: number },
+    unitIds: string[],
+    current: string[] = [],
+  ): Allocation {
+    const listing = snapshot.listings.get(booking.listingId)
+    const allowed = new Set([...(listing?.unitIds ?? []), ...current])
+    const needed = listing?.mode === 'all' ? listing.unitIds.length : booking.quantity
+    if (unitIds.length !== needed || !unitIds.every((id) => allowed.has(id))) {
+      throw new AppError('VALIDATION_FAILED', 'Choose the right number of rooms of this type')
+    }
+    const nights = new Set(booking.nights)
+    if (snapshot.taken.some((row) => unitIds.includes(row.unitId) && nights.has(row.night))) {
+      throw roomUnavailable()
+    }
+    return { unitIds, moves: [] }
+  }
+
+  /**
    * Gives a booking its rooms from today on, and moves the stays that make space for it. Nights
    * before today stay as they were. Returns the nights on which something changed.
    */

@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto'
+import { AppError } from '@easybook/contracts'
 import { schema, type Tx } from '@easybook/db'
 import type { BookingStatus, Quote } from '@easybook/domain'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { Property } from '../availability/availability.service.js'
 
 const { bookings, guests } = schema
@@ -92,6 +93,23 @@ export async function insertBooking(tx: Tx, input: NewBooking): Promise<BookingR
 const LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const newReference = () =>
   `EB-${Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('')}`
+
+/** The booking already made with this key, if any. A key belongs to one set of details. */
+export async function earlierBooking(
+  tx: Tx,
+  propertyId: string,
+  idempotencyKey: string,
+  requestHash: string,
+): Promise<BookingRow | undefined> {
+  const [earlier] = await tx
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.propertyId, propertyId), eq(bookings.idempotencyKey, idempotencyKey)))
+  if (earlier && earlier.requestHash !== requestHash) {
+    throw new AppError('IDEMPOTENCY_MISMATCH', 'This key was used for another booking')
+  }
+  return earlier
+}
 
 export async function lockedBooking(tx: Tx, bookingId: string): Promise<BookingRow | undefined> {
   const [row] = await tx.select().from(bookings).where(eq(bookings.id, bookingId)).for('update')
