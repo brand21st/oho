@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phoneSchema } from './phone.js'
 import { isStaySlug, PROPERTY_KINDS } from './stays.js'
 
 // What the API accepts. Kept apart from the package's main entry, because pages that only need
@@ -33,6 +34,9 @@ const propertyFields = {
   description: longText(5000),
   city: longText(60),
   state: longText(60),
+  address: longText(300),
+  pinCode: z.string().regex(/^[1-9]\d{5}$/, 'A PIN code has 6 digits'),
+  phoneE164: phoneSchema,
   bookingMode: z.enum(['instant', 'request']),
   paymentMode: z.enum(['full', 'deposit', 'at_property']),
   depositPercent: z.int().min(1).max(99).nullable(),
@@ -116,15 +120,7 @@ export const rateOverridesSchema = z.strictObject({
     ),
 })
 
-/** Indian numbers may be typed without the country code. Always leaves as +919876543210. */
-const phone = z
-  .string()
-  .max(25)
-  .transform((value) => value.replace(/[\s()-]/g, ''))
-  .transform((value) => (/^0?[6-9]\d{9}$/.test(value) ? `+91${value.slice(-10)}` : value))
-  .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, 'Must be a phone number with country code'))
-
-const guest = z.strictObject({ name: text(120), phone })
+const guest = z.strictObject({ name: text(120), phone: phoneSchema })
 const stay = {
   listingId: idSchema,
   // Checked against today's date and the booking limits in the service.

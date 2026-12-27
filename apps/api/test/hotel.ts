@@ -66,6 +66,11 @@ export async function addMember(
   return signToken(userId)
 }
 
+/** A property that is only named, as after the first step of setup. */
+export async function seedEmpty(app: TestApp): Promise<TestHotel> {
+  return { ...(await seedProperty(app, 0, {})), listingId: '', roomListingIds: [] }
+}
+
 async function seedProperty(app: TestApp, units: number, options: PropertyOptions) {
   const { owner } = app.db
   const tenantId = options.tenantId ?? randomUUID()
@@ -89,9 +94,11 @@ async function seedProperty(app: TestApp, units: number, options: PropertyOption
   })
   // In order, so tests can tell which room is chosen first.
   const unitIds = Array.from({ length: units }, () => randomUUID()).sort()
-  await owner
-    .insert(schema.units)
-    .values(unitIds.map((id, i) => ({ id, tenantId, propertyId, name: `${101 + i}` })))
+  if (units > 0) {
+    await owner
+      .insert(schema.units)
+      .values(unitIds.map((id, i) => ({ id, tenantId, propertyId, name: `${101 + i}` })))
+  }
   return { tenantId, propertyId, slug, unitIds, ownerId, ownerToken: await signToken(ownerId) }
 }
 

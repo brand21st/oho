@@ -22,7 +22,7 @@ import { CONFIG, KEY_SET } from '../common/tokens.js'
 import { type Actor, assertCan } from './actor.js'
 
 const PERMISSION = 'permission'
-type SignedInRequest = FastifyRequest & { userId?: string; actor?: Actor }
+type SignedInRequest = FastifyRequest & { userId?: string; email?: string | null; actor?: Actor }
 
 /** For people signed in, with or without a business. */
 export const SignedIn = () => UseGuards(AuthGuard)
@@ -32,6 +32,8 @@ export const RequirePermission = (permission: Permission) =>
 
 const request = (context: ExecutionContext) => context.switchToHttp().getRequest<SignedInRequest>()
 export const CurrentUser = createParamDecorator((_, context) => request(context).userId)
+/** From the login itself, never from details people can change themselves. */
+export const CurrentEmail = createParamDecorator((_, context) => request(context).email)
 export const CurrentActor = createParamDecorator((_, context) => request(context).actor)
 
 @Injectable()
@@ -47,8 +49,9 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     context.switchToHttp().getResponse<FastifyReply>().header('cache-control', 'no-store')
     const incoming = request(context)
-    const { userId, expiresAt } = await this.readToken(incoming.headers.authorization)
+    const { userId, email, expiresAt } = await this.readToken(incoming.headers.authorization)
     incoming.userId = userId
+    incoming.email = email
     const permission = this.reflector.get<Permission | undefined>(PERMISSION, context.getHandler())
     if (permission) {
       const actor = await this.findActor(userId, expiresAt, incoming.headers['x-tenant-id'])
@@ -58,7 +61,9 @@ export class AuthGuard implements CanActivate {
     return true
   }
 
-  private async readToken(header = ''): Promise<{ userId: string; expiresAt: Date }> {
+  private async readToken(
+    header = '',
+  ): Promise<{ userId: string; email: string | null; expiresAt: Date }> {
     const token = /^Bearer (\S+)$/i.exec(header)?.[1]
     const refused = () => new AppError('UNAUTHENTICATED', 'Sign in to continue')
     if (!token) throw refused()
@@ -81,7 +86,12 @@ export class AuthGuard implements CanActivate {
     // Tokens with a client ID belong to connected apps, not to a person using EasyBook.
     const isPerson = !('client_id' in claims) && claims.is_anonymous !== true
     if (!isPerson || !idSchema.safeParse(claims.sub).success) throw refused()
-    return { userId: claims.sub as string, expiresAt: new Date((claims.exp as number) * 1000) }
+    const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : ''
+    return {
+      userId: claims.sub as string,
+      email: email || null,
+      expiresAt: new Date((claims.exp as number) * 1000),
+    }
   }
 
   private async findActor(

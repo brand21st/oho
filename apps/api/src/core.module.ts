@@ -14,6 +14,8 @@ export interface AppOptions {
   logger?: false | LoggerService
   /** The keys that sign logins, when they are not read from Supabase. */
   keySet?: JWTVerifyGetKey
+  /** Keeps the key of the development sign-in, so people stay signed in after a restart. */
+  devKeyFile?: string
   /** The first wait before a photo is tried again. */
   photoRetryMs?: number
 }

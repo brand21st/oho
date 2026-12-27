@@ -77,7 +77,10 @@ async function stop(code: number) {
 process.once('SIGINT', () => stop(0)).once('SIGTERM', () => stop(0))
 
 const typescript = ['--watch', '--import', 'tsx', '--conditions=@easybook/source']
-start('apps/api', [...typescript, 'src/main.ts'], { PORT: String(apiPort) })
+start('apps/api', [...typescript, 'src/main.ts'], {
+  PORT: String(apiPort),
+  DEV_SIGN_IN: '1',
+})
 start('apps/api', [...typescript, 'src/worker.ts'])
 start('apps/web', ['node_modules/next/dist/bin/next', 'dev', '--port', String(webPort)], {
   API_URL: `http://127.0.0.1:${apiPort}`,

@@ -23,6 +23,8 @@ export interface ApiConfig {
   /** Makes the private links guests use to open their booking. Changing it breaks no old link. */
   bookingTokenSecret: string
   photoStore: PhotoStoreConfig
+  /** Lets anyone sign in with only an email, for local work. */
+  devSignIn: boolean
   port: number
   host: string
 }
@@ -39,6 +41,14 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     throw new Error('BOOKING_TOKEN_SECRET must have at least 32 characters')
   }
   const port = Number(env.PORT || 4000)
+  const host = env.HOST || '127.0.0.1'
+  const devSignIn = env.DEV_SIGN_IN === '1'
+  if (devSignIn && env.NODE_ENV === 'production') {
+    throw new Error('DEV_SIGN_IN is not allowed in production')
+  }
+  if (devSignIn && host !== '127.0.0.1') {
+    throw new Error('DEV_SIGN_IN works only when HOST is 127.0.0.1')
+  }
   return {
     databaseUrl: setting('DATABASE_URL', LOCAL_DB.appUrl),
     redisUrl: setting('REDIS_URL', 'redis://127.0.0.1:6379/5'),
@@ -51,8 +61,9 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     supabaseIssuer: setting('SUPABASE_ISSUER', 'http://127.0.0.1:54321/auth/v1'),
     bookingTokenSecret,
     photoStore: readPhotoStore(env, port),
+    devSignIn,
     port,
-    host: env.HOST || '127.0.0.1',
+    host,
   }
 }
 

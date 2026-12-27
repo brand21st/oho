@@ -1,10 +1,11 @@
 import setup from '../../../packages/db/src/testing/global-setup.js'
 import { startTestApp } from './helpers.js'
 
-/** The API on a throwaway database, for the website's browser tests. */
+/** The API on a throwaway database, for browser tests. Anyone can sign in with an email. */
+const port = Number(process.env.E2E_PORT || 4100)
 const stopDatabase = await setup()
-const app = await startTestApp({ now: new Date(), port: 4100 }) // the website uses the real date too
-await app.api.listen(4100, '127.0.0.1')
+const app = await startTestApp({ now: new Date(), port, devSignIn: true }) // the real date, as in the apps
+await app.api.listen(port, '127.0.0.1')
 
 const stop = async () => {
   await app.close()

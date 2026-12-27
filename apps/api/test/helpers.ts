@@ -71,6 +71,7 @@ export async function startTestApp(
     now?: Date
     demo?: boolean
     port?: number
+    devSignIn?: boolean
     logger?: AppOptions['logger']
   } = {},
 ): Promise<TestApp> {
@@ -93,6 +94,7 @@ export async function startTestApp(
       secret: 'test-secret-for-uploads',
       url: `http://127.0.0.1:${options.port ?? 4000}`,
     },
+    devSignIn: options.devSignIn ?? false,
     port: 0,
     host: '127.0.0.1',
   }

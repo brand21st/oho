@@ -19,6 +19,10 @@ import { type AppOptions, CoreModule } from './core.module.js'
 import { EventStreams } from './events/event-streams.js'
 import { EventsController } from './events/events.controller.js'
 import { AuthGuard } from './identity/auth.guard.js'
+import { DevSignInController } from './identity/dev-sign-in.controller.js'
+import { DEV_ISSUER, DevSignIn } from './identity/dev-sign-in.js'
+import { MeController } from './identity/me.controller.js'
+import { MeService } from './identity/me.service.js'
 import { TenantsController } from './identity/tenants.controller.js'
 import { LocalStoreController } from './photos/local-store.controller.js'
 import { PhotosController } from './photos/photos.controller.js'
@@ -26,13 +30,15 @@ import { photosQueue } from './photos/photos.queue.js'
 import { PhotosService } from './photos/photos.service.js'
 import { PropertiesController } from './properties/properties.controller.js'
 import { PropertiesService } from './properties/properties.service.js'
+import { RoomsController } from './properties/rooms.controller.js'
+import { RoomsService } from './properties/rooms.service.js'
 import { DemandService } from './stays/demand.service.js'
 import { StaysController } from './stays/stays.controller.js'
 import { StaysService } from './stays/stays.service.js'
 
 @Module({})
 class ApiModule {
-  static register(config: ApiConfig, options: AppOptions): DynamicModule {
+  static register(config: ApiConfig, options: AppOptions, dev?: DevSignIn): DynamicModule {
     return {
       module: ApiModule,
       imports: [
@@ -55,6 +61,9 @@ class ApiModule {
         StaysController,
         TenantsController,
         PropertiesController,
+        RoomsController,
+        MeController,
+        ...(dev ? [DevSignInController] : []),
         PhotosController,
         ...(config.photoStore.kind === 'local' ? [LocalStoreController] : []),
         PublicBookingsController,
@@ -70,6 +79,9 @@ class ApiModule {
         StaysService,
         DemandService,
         PropertiesService,
+        RoomsService,
+        MeService,
+        ...(dev ? [{ provide: DevSignIn, useValue: dev }] : []),
         PhotosService,
         ...BOOKING_SERVICES,
         EventStreams,
@@ -83,8 +95,16 @@ export async function createApi(
   config: ApiConfig,
   options: AppOptions = {},
 ): Promise<NestFastifyApplication> {
+  const dev = config.devSignIn ? await DevSignIn.create(options.devKeyFile) : undefined
+  const module = dev
+    ? ApiModule.register(
+        { ...config, supabaseIssuer: DEV_ISSUER },
+        { ...options, keySet: dev.keySet },
+        dev,
+      )
+    : ApiModule.register(config, options)
   const api = await NestFactory.create<NestFastifyApplication>(
-    ApiModule.register(config, options),
+    module,
     new FastifyAdapter({ trustProxy: TRUSTED_PROXIES }),
     { logger: options.logger },
   )

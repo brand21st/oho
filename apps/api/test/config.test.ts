@@ -38,3 +38,12 @@ test('photos stay on this computer only in development', () => {
   expect(() => readConfig({ PHOTO_STORE: 'supabase' })).toThrow('SUPABASE_URL')
   expect(() => readConfig({ PHOTO_STORE: 'elsewhere' })).toThrow('PHOTO_STORE')
 })
+
+test('development sign-in never runs in production, or where others can reach it', () => {
+  expect(readConfig({}).devSignIn).toBe(false)
+  expect(readConfig({ DEV_SIGN_IN: '1' }).devSignIn).toBe(true)
+  expect(() => readConfig({ ...production, DEV_SIGN_IN: '1' })).toThrow(
+    'DEV_SIGN_IN is not allowed in production',
+  )
+  expect(() => readConfig({ DEV_SIGN_IN: '1', HOST: '0.0.0.0' })).toThrow('DEV_SIGN_IN')
+})
