@@ -1,6 +1,7 @@
 import type { Clock } from '../common/clock.js'
 import type { PhotoStoreConfig } from '../common/config.js'
 import { LocalStore } from './local-store.js'
+import { SupabaseStore } from './supabase-store.js'
 
 export const OBJECT_STORE = Symbol('OBJECT_STORE')
 
@@ -11,7 +12,7 @@ export const keyFromPath = (path: string | null) =>
 
 /** Where photo files are kept. Keys starting with `photos/` are public, `uploads/` are private. */
 export interface ObjectStore {
-  /** A link that accepts one file of this type, for 10 minutes. */
+  /** A link that accepts one file of this type, for a short time. */
   signUpload(
     key: string,
     contentType: string,
@@ -25,6 +26,5 @@ export interface ObjectStore {
 }
 
 export function createObjectStore(config: PhotoStoreConfig, clock: Clock): ObjectStore {
-  if (config.kind === 'local') return new LocalStore(config, clock)
-  throw new Error('PHOTO_STORE=supabase is not ready yet')
+  return config.kind === 'local' ? new LocalStore(config, clock) : new SupabaseStore(config)
 }
