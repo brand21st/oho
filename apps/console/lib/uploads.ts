@@ -12,6 +12,7 @@ export interface UploadItem {
   state: 'waiting' | 'sending' | 'preparing' | 'failed'
   problem?: string
 }
+type Place = Pick<UploadItem, 'id' | 'propertyId' | 'spaceId'>
 interface Target {
   propertyId: string
   businessId: string
@@ -20,6 +21,8 @@ type Api = <T>(path: string, options?: ApiOptions) => Promise<T>
 type Put = (ticket: UploadTicket, file: File, onProgress: (part: number) => void) => Promise<void>
 
 const AT_ONCE = 3
+/** A photo that has not moved for this long is stuck, and would keep the others waiting. */
+const STALLED_MS = 60_000
 const TYPES: readonly string[] = PHOTO_TYPES
 
 /** Sends photos while the person goes on working, also on other screens. */
@@ -99,26 +102,34 @@ export class Uploads {
     }
   }
 
-  private async send({ id, propertyId, spaceId }: UploadItem) {
+  private async send({ id, propertyId, spaceId }: Place): Promise<void> {
     const entry = this.files.get(id)
     if (!entry) return
     const { file, businessId } = entry
     try {
       const body = { id, spaceId, contentType: file.type, bytes: file.size }
       const path = `properties/${propertyId}/photos`
-      const ticket = await this.api<UploadTicket>(path, { method: 'POST', body, businessId })
-      await this.put(ticket, file, (progress) => this.change(id, { progress }))
+      const ticket = await this.api<UploadTicket>(path, { method: 'POST', body, businessId }).catch(
+        (error) => {
+          // An earlier try worked although its answer was lost. Only the last step is repeated.
+          if (error instanceof ApiError && error.code === 'INVALID_TRANSITION') return null
+          throw error
+        },
+      )
+      if (ticket) await this.put(ticket, file, (progress) => this.change(id, { progress }))
       if (!this.files.has(id)) return
       this.change(id, { state: 'preparing', progress: 1 })
       await this.api(`photos/${id}/finish`, { method: 'POST', businessId })
     } catch (error) {
-      // An earlier try worked although its answer was lost.
-      const isThere = error instanceof ApiError && error.code === 'INVALID_TRANSITION'
-      if (!isThere) {
-        const isLost = error instanceof ApiError && error.code === 'OFFLINE'
-        const problem = isLost ? text.photos.notAdded : messageOf(error)
-        return this.change(id, { state: 'failed', problem })
+      if (spaceId && isSpaceGone(error)) {
+        this.change(id, { spaceId: null })
+        return this.send({ id, propertyId, spaceId: null })
       }
+      const isLost = error instanceof ApiError && error.code === 'OFFLINE'
+      const problem = isLost ? text.photos.notAdded : messageOf(error)
+      this.change(id, { state: 'failed', problem })
+      // Its place in the list was made, so the order on this screen is an old one now.
+      return void this.onArrived(propertyId).catch(() => {})
     }
     await this.onArrived(propertyId).catch(() => {})
     this.drop(id)
@@ -139,6 +150,11 @@ export class Uploads {
   }
 }
 
+function isSpaceGone(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') return false
+  return ((error.details ?? []) as { field: string }[]).some(({ field }) => field === 'spaceId')
+}
+
 function problemWith({ type, size }: File): string | null {
   if (!TYPES.includes(type)) return text.photos.wrongType
   if (size > MAX_PHOTO_BYTES) return text.photos.tooBig
@@ -149,14 +165,30 @@ function problemWith({ type, size }: File): string | null {
 export const putFile: Put = (ticket, file, onProgress) =>
   new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
-    const fail = () => reject(new ApiError(request.status, 'OFFLINE', 'The photo was not sent'))
+    let timer: ReturnType<typeof setTimeout>
+    const fail = () => {
+      clearTimeout(timer)
+      reject(new ApiError(request.status, 'OFFLINE', 'The photo was not sent'))
+    }
+    const moved = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => request.abort(), STALLED_MS)
+    }
     request.open('PUT', ticket.url)
     for (const [name, value] of Object.entries(ticket.headers)) {
       request.setRequestHeader(name, value)
     }
-    request.upload.onprogress = ({ loaded, total }) => onProgress(total ? loaded / total : 0)
-    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : fail())
+    request.upload.onprogress = ({ loaded, total }) => {
+      moved()
+      onProgress(total ? loaded / total : 0)
+    }
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) return fail()
+      clearTimeout(timer)
+      resolve()
+    }
     request.onerror = fail
     request.onabort = fail
+    moved()
     request.send(file)
   })

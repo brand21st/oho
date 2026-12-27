@@ -201,7 +201,8 @@ export function RoomsStep({ businessId, property, onDone }: PropertyStepProps) {
 }
 
 export function PricesStep({ businessId, property, onDone }: PropertyStepProps) {
-  const types = property.listings.filter((listing) => listing.active)
+  const active = property.listings.filter((listing) => listing.active)
+  const types = active.length > 0 ? active : property.listings
   return (
     <Form
       onSave={async (values) => {

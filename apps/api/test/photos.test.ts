@@ -443,6 +443,28 @@ test('every change is written down once, announced and shown to guests', async (
   clear.mockRestore()
 })
 
+test('a photo that becomes ready while it is deleted leaves no public file', async () => {
+  const hotel = await seedHotel(app, { units: 1, status: 'draft' })
+  const [id] = (await ready(hotel, 1)) as [string]
+  const key = `photos/${hotel.propertyId}/${id}.webp`
+  const isIt = eq(propertyPhotos.id, id)
+  await app.db.owner
+    .update(propertyPhotos)
+    .set({ status: 'processing', path: null, width: null, height: null, uploadKey: 'uploads/x' })
+    .where(isIt)
+  let removed: ReturnType<ReturnType<typeof as>> | undefined
+  await app.db.owner.transaction(async (tx) => {
+    const path = `/media/${key}`
+    const values = { status: 'ready' as const, path, width: 4, height: 3, uploadKey: null }
+    await tx.update(propertyPhotos).set(values).where(isIt)
+    removed = as(hotel.ownerToken)('DELETE', `photos/${id}`)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  })
+  expect((await removed)?.status).toBe(204)
+  const jobs = await queue.getJobs(['waiting'])
+  expect(jobs.flatMap((job) => job.data.keys)).toContain(key)
+})
+
 test('without Redis a photo can be deleted, and finishing says to try again', async () => {
   const offline = await startTestApp({ redisUrl: 'redis://127.0.0.1:1/5', demo: false })
   const online = app

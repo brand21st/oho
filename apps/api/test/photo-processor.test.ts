@@ -124,7 +124,16 @@ test('files can be removed later, and missing ones are fine', async () => {
   expect(await store.read(uploadKey, 1e7)).toBeNull()
 })
 
-test('the daily clean-up clears uploads left for a day', async () => {
+test('a photo whose job was lost is prepared after an hour', async () => {
+  const minutesAgo = (minutes: number) => new Date(app.now().getTime() - minutes * 60_000)
+  const lost = await uploaded(await picture(30, 20), { updatedAt: minutesAgo(61) })
+  const recent = await uploaded(await picture(30, 20), { updatedAt: minutesAgo(30) })
+  await (await sweepNow(queue)).waitUntilFinished(events, 10_000)
+  await expect.poll(async () => (await row(lost.id))?.status, { timeout: 5000 }).toBe('ready')
+  expect((await row(recent.id))?.status).toBe('processing')
+})
+
+test('the hourly clean-up clears uploads left for a day', async () => {
   const hoursAgo = (hours: number) => new Date(app.now().getTime() - hours * 3_600_000)
   const old = await uploaded(await picture(30, 20), {
     status: 'uploading',
@@ -136,6 +145,6 @@ test('the daily clean-up clears uploads left for a day', async () => {
   expect(await row(recent.id)).toBeDefined()
   expect(await store.read(old.uploadKey, 1e7)).toBeNull()
   expect((await queue.getJobSchedulers()).map(({ pattern, tz }) => [pattern, tz])).toEqual([
-    ['20 3 * * *', 'Asia/Kolkata'],
+    ['20 * * * *', 'Asia/Kolkata'],
   ])
 })

@@ -5,7 +5,7 @@ export const PHOTOS_QUEUE = 'photos'
 export const PREPARE_JOB = 'photos.prepare'
 export const REMOVE_JOB = 'photos.remove'
 export const SWEEP_JOB = 'photos.sweep'
-const DAILY_SWEEP = 'photos.sweep.daily'
+const HOURLY_SWEEP = 'photos.sweep.hourly'
 
 export interface PrepareJob {
   photoId: string
@@ -42,11 +42,11 @@ export function sweepNow(queue: Queue) {
   return queue.add(SWEEP_JOB, {})
 }
 
-/** Clears uploads that never finished, at a quiet hour in India. */
-export function scheduleDailySweep(queue: Queue) {
+/** Clears uploads that never finished, and prepares photos whose job was lost. */
+export function scheduleSweep(queue: Queue) {
   return queue.upsertJobScheduler(
-    DAILY_SWEEP,
-    { pattern: '20 3 * * *', tz: 'Asia/Kolkata' },
+    HOURLY_SWEEP,
+    { pattern: '20 * * * *', tz: 'Asia/Kolkata' },
     { name: SWEEP_JOB },
   )
 }

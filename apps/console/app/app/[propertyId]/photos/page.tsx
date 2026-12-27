@@ -17,6 +17,7 @@ import { movePhoto } from '@/lib/arrange'
 import { useBoard } from '@/lib/board'
 import { useProperty, usePropertyDetail } from '@/lib/property'
 import { fill, text } from '@/lib/text'
+import type { UploadItem } from '@/lib/uploads'
 import { usePanel } from '@/lib/use-panel'
 import { useUploads } from '@/lib/use-uploads'
 
@@ -39,9 +40,12 @@ function Photos() {
   const addTo = (spaceId: string | null) => (files: File[]) => setRefused(add(files, spaceId))
   const sending = items.filter((item) => item.state !== 'failed').length
   const main = board.main.flatMap((id) => photos.find((photo) => photo.id === id) ?? [])
+  // A space can be deleted, here or on another device, while photos for it are on their way.
+  const placeOf = (item: UploadItem) =>
+    board.spaces.some((space) => space.id === item.spaceId) ? item.spaceId : null
   const section = (id: string | null) => ({
     photos: photos.filter((photo) => photo.spaceId === id),
-    uploads: items.filter((item) => item.spaceId === id),
+    uploads: items.filter((item) => placeOf(item) === id),
     main: board.main,
     onAdd: addTo(id),
     onRetry: retry,
@@ -131,7 +135,7 @@ function Photos() {
           saving={saving}
         />
       ))}
-      {(photos.some((p) => !p.spaceId) || items.some((item) => !item.spaceId)) && (
+      {(photos.some((p) => !p.spaceId) || items.some((item) => !placeOf(item))) && (
         <SpaceSection {...section(null)} arrange={arrange} saving={saving} />
       )}
 

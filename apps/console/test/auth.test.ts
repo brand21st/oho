@@ -56,9 +56,48 @@ test.each([
   ['//evil.test', '/'],
   ['/\\evil.test', '/'],
   ['/\t/evil.test', '/'],
+  ['/.//evil.test', '/'],
+  ['/x/..//evil.test', '/'],
   [null, '/'],
 ])('after signing in, %j leads to %s', (given, path) => {
   expect(safePath(given)).toBe(path)
+})
+
+test('a sign-in that ran out is told apart from signing out, also in other tabs', async () => {
+  const saved = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => saved.set(key, value),
+    removeItem: (key: string) => saved.delete(key),
+  })
+  type Listener = (event: string, session: object | null) => void
+  const tabs: Listener[] = []
+  const tell = (event: string, session: object | null) => {
+    for (const listener of tabs) listener(event, session)
+  }
+  const open = () =>
+    client({
+      onAuthStateChange(listener: Listener) {
+        tabs.push(listener)
+        return { data: { subscription: { unsubscribe() {} } } }
+      },
+      signOut: async () => tell('SIGNED_OUT', null),
+    })
+  const [one, two] = [open(), open()]
+  const seen = vi.fn()
+  two.onChange(seen)
+  const session = { access_token: 't', user: { email: 'a@x.in' } }
+  tell('SIGNED_IN', session)
+  tell('SIGNED_OUT', null)
+  tell('SIGNED_IN', session)
+  await one.signOut()
+  const person = { accessToken: 't', email: 'a@x.in' }
+  expect(seen.mock.calls).toEqual([
+    [person, false],
+    [null, true],
+    [person, false],
+    [null, false],
+  ])
 })
 
 test('the development sign-in lasts until it runs out or someone signs out', async () => {
@@ -78,7 +117,10 @@ test('the development sign-in lasts until it runs out or someone signs out', asy
   await auth.signIn('a@x.in', 'long enough')
   expect(await auth.session()).toEqual({ accessToken: 'token', email: 'a@x.in' })
   await auth.signOut()
-  expect(seen.mock.calls).toEqual([[{ accessToken: 'token', email: 'a@x.in' }], [null]])
+  expect(seen.mock.calls).toEqual([
+    [{ accessToken: 'token', email: 'a@x.in' }, false],
+    [null, false],
+  ])
   expiresAt = new Date(Date.now() - 1000).toISOString()
   await auth.signIn('a@x.in', 'long enough')
   expect(await auth.session()).toBeNull()

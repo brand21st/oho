@@ -180,6 +180,27 @@ test('photos go on being sent on another screen, and closing asks first', async 
   await expect(ready(page, 'Not in a space yet')).toHaveCount(1)
 })
 
+test('photos on their way to a space that is deleted stay in sight', async ({ page }) => {
+  await open(page)
+  await addSpace(page, 'Pool deck')
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/media/uploads/**', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await choose(page, 'Add photos to Pool deck', await three())
+  await expect(space(page, 'Pool deck').locator('img')).toHaveCount(3)
+  await page.getByRole('link', { name: 'Edit Pool deck' }).click()
+  await panel(page).getByRole('button', { name: 'Delete this space' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete this space' }).click()
+  await expect(space(page, 'Not in a space yet').locator('img')).toHaveCount(3)
+  release()
+  await expect(ready(page, 'Not in a space yet')).toHaveCount(3)
+})
+
 test('files that cannot be used are named, and the others are added', async ({ page }) => {
   await open(page)
   await choose(page, 'Add photos', [

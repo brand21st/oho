@@ -2,7 +2,7 @@ import { AppError, type Role } from '@easybook/contracts'
 import type { Business, Me, SetupStep, UpdateMe } from '@easybook/contracts/console'
 import { type Db, schema, type Tx, withTenant } from '@easybook/db'
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { DB } from '../common/database.js'
 
 const { properties, memberProperties, listings, ratePlans } = schema
@@ -83,11 +83,12 @@ export class MeService {
     if (!owner.name || !owner.phone_e164) return 'contact'
     if (!property) return 'property'
     if (!property.address || !property.pinCode || !property.phoneE164) return 'property_contact'
+    // Switched-off room types count: a hotel that is closed for a season is not unfinished.
     const types = await tx
       .select({ price: ratePlans.basePaise })
       .from(listings)
       .leftJoin(ratePlans, eq(ratePlans.listingId, listings.id))
-      .where(and(eq(listings.propertyId, property.id), eq(listings.active, true)))
+      .where(eq(listings.propertyId, property.id))
     if (types.length === 0) return 'rooms'
     return types.some((type) => type.price !== null) ? null : 'prices'
   }

@@ -27,6 +27,9 @@ const sessionOf = (
 ): Session | null =>
   session && { accessToken: session.access_token, email: session.user.email ?? '' }
 
+/** Tells other tabs that a sign-in ended because someone signed out. */
+const SIGNED_OUT = 'easybook.signed-out'
+
 export function supabaseAuth({ auth }: Pick<SupabaseClient, 'auth'>): AuthClient {
   const here = (path: string) => window.location.origin + path
   return {
@@ -36,7 +39,11 @@ export function supabaseAuth({ auth }: Pick<SupabaseClient, 'auth'>): AuthClient
       return sessionOf(data.session)
     },
     onChange(listener) {
-      const { data } = auth.onAuthStateChange((_, session) => listener(sessionOf(session)))
+      const { data } = auth.onAuthStateChange((event, session) => {
+        if (session) localStorage.removeItem(SIGNED_OUT)
+        const ranOut = event === 'SIGNED_OUT' && !localStorage.getItem(SIGNED_OUT)
+        listener(sessionOf(session), ranOut)
+      })
       return () => data.subscription.unsubscribe()
     },
     async signIn(email, password) {
@@ -59,6 +66,7 @@ export function supabaseAuth({ auth }: Pick<SupabaseClient, 'auth'>): AuthClient
       check((await auth.updateUser({ password })).error)
     },
     async signOut() {
+      localStorage.setItem(SIGNED_OUT, '1')
       await auth.signOut({ scope: 'local' })
     },
   }

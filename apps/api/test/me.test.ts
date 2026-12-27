@@ -70,6 +70,10 @@ test('says what is still missing, one step at a time', async () => {
   }
   await send('PUT', `listings/${made.listings[0].id}/rates`, rates)
   expect(await step(token), 'one priced room type is enough').toBeNull()
+  for (const { id: listing } of made.listings) {
+    await send('PATCH', `listings/${listing}`, { active: false })
+  }
+  expect(await step(token), 'closed for a season is not unfinished').toBeNull()
   await send('POST', 'properties', { name: 'Second', kind: 'hotel' })
   expect(await step(token), 'a second hotel does not close the first').toBeNull()
   expect((await me(token)).businesses[0]?.properties.map((p) => p.name)).toEqual([

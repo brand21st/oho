@@ -18,7 +18,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queries = useQueryClient()
   const person = useRef<string | null>(null)
   useEffect(() => {
-    const change = (next: Session | null) => {
+    const change = (next: Session | null, ranOut = false) => {
+      // The page stays, so that nothing typed is lost. Saving says to sign in again.
+      if (ranOut && person.current !== null) return
       const email = next?.email ?? null
       // Nobody may see what the last person had open.
       if (person.current !== null && person.current !== email) {
@@ -28,7 +30,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       person.current = email
       setSession(next)
     }
-    auth.session().then(change, () => change(null))
+    auth.session().then(
+      (session) => change(session),
+      () => change(null),
+    )
     return auth.onChange(change)
   }, [queries])
   return <SessionContext value={session}>{children}</SessionContext>

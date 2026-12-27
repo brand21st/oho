@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError } from '@/lib/api'
-import { Uploads } from '@/lib/uploads'
+import { putFile, Uploads } from '@/lib/uploads'
 
 const TARGET = { propertyId: 'p', businessId: 'b' }
 const file = (name: string, type = 'image/jpeg', size = 10) => {
@@ -63,13 +63,72 @@ test('trying again uses the same photo, so there is never a copy', async () => {
 })
 
 test('a photo that arrived although its answer was lost counts as added', async () => {
-  const api = vi.fn(async (_path: string, _options?: object) => {
+  const api = vi.fn(async (path: string, _options?: object) => {
+    if (path.endsWith('/finish')) return {} as never
     throw new ApiError(409, 'INVALID_TRANSITION', 'This photo has already been added')
   })
   const { uploads, states } = start({ api })
   uploads.add(TARGET, [file('1')], null)
   await settle()
   expect(states()).toEqual([])
+  expect(api.mock.lastCall?.[0], 'its preparing starts again if it was lost').toMatch(/finish$/)
+})
+
+test('a photo whose space was deleted is still added, outside the spaces', async () => {
+  const api = vi.fn(async (_path: string, options?: object) => {
+    const { body } = options as { body?: { spaceId: string | null } }
+    if (!body?.spaceId) return {} as never
+    const details = [{ field: 'spaceId', message: 'This space is not there any more' }]
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Check the highlighted values', details)
+  })
+  const { uploads, sending, states } = start({ api })
+  uploads.add(TARGET, [file('1')], 'gone')
+  await settle()
+  expect(uploads.items()).toMatchObject([{ state: 'sending', spaceId: null }])
+  sending[0]?.finish()
+  await settle()
+  expect(states()).toEqual([])
+})
+
+test('the list is loaded again after a failure too, because the place was made', async () => {
+  const { uploads, sending } = start()
+  const arrived = vi.fn(async () => {})
+  uploads.onArrived = arrived
+  uploads.add(TARGET, [file('1')], null)
+  await settle()
+  sending[0]?.fail()
+  await settle()
+  expect(arrived).toHaveBeenCalledWith('p')
+})
+
+test('a photo that stops moving for a minute fails, and a slow one goes on', async () => {
+  vi.useFakeTimers()
+  const made: { upload: { onprogress?: (event: object) => void } }[] = []
+  class Request {
+    status = 0
+    upload = {}
+    onabort = () => {}
+    constructor() {
+      made.push(this)
+    }
+    open() {}
+    setRequestHeader() {}
+    send() {}
+    abort() {
+      this.onabort()
+    }
+  }
+  vi.stubGlobal('XMLHttpRequest', Request)
+  const failed = vi.fn()
+  const ticket = { photoId: '1', url: 'https://x', headers: {} } as never
+  putFile(ticket, file('1'), () => {}).catch(failed)
+  await vi.advanceTimersByTimeAsync(50_000)
+  made[0]?.upload.onprogress?.({ loaded: 1, total: 10 })
+  await vi.advanceTimersByTimeAsync(50_000)
+  expect(failed).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(11_000)
+  expect(failed).toHaveBeenCalledWith(expect.objectContaining({ code: 'OFFLINE' }))
+  vi.useRealTimers()
 })
 
 test('files that cannot be used are named with the reason', async () => {

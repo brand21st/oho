@@ -12,17 +12,18 @@ import { StaysCache } from '../stays/stays.cache.js'
 import { OBJECT_STORE, type ObjectStore, pathOf } from './object-store.js'
 import { cleanPhoto, PhotoProblem } from './photo-image.js'
 import {
+  enqueuePhoto,
   enqueueRemoval,
   PHOTOS_QUEUE,
   PREPARE_JOB,
   type PrepareJob,
   REMOVE_JOB,
   type RemoveJob,
-  scheduleDailySweep,
+  scheduleSweep,
 } from './photos.queue.js'
 
 const { propertyPhotos } = schema
-const DAY_MS = 24 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 
 /** Two at once, because a large photo needs a few hundred megabytes while it is open. */
 @Processor(PHOTOS_QUEUE, { concurrency: 2 })
@@ -40,7 +41,7 @@ export class PhotoProcessor extends WorkerHost implements OnApplicationBootstrap
   }
 
   async onApplicationBootstrap() {
-    await scheduleDailySweep(this.queue)
+    await scheduleSweep(this.queue)
   }
 
   async process(job: Job): Promise<void> {
@@ -90,9 +91,14 @@ export class PhotoProcessor extends WorkerHost implements OnApplicationBootstrap
   }
 
   private async sweep() {
-    const before = new Date(this.clock.now().getTime() - DAY_MS).toISOString()
+    const hoursAgo = (hours: number) =>
+      new Date(this.clock.now().getTime() - hours * HOUR_MS).toISOString()
+    const stalled = await this.db.execute<{ photo_id: string; tenant_id: string }>(
+      sql`select photo_id, tenant_id from stalled_photos(${hoursAgo(1)})`,
+    )
+    for (const photo of stalled) await enqueuePhoto(this.queue, photo.photo_id, photo.tenant_id)
     const rows = await this.db.execute<{ key: string }>(
-      sql`select clear_stale_uploads(${before}) as key`,
+      sql`select clear_stale_uploads(${hoursAgo(24)}) as key`,
     )
     if (rows.length > 0) await this.discard(rows.map((row) => row.key))
   }

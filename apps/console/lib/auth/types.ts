@@ -18,12 +18,15 @@ export class AuthError extends Error {
   }
 }
 
+/** `ranOut` when the sign-in ended although nobody signed out. */
+export type SessionListener = (session: Session | null, ranOut: boolean) => void
+
 export interface AuthClient {
   kind: 'supabase' | 'development'
   /** Refreshed when needed, and always with `fresh`. */
   session(fresh?: boolean): Promise<Session | null>
   /** Also called for changes in other tabs. Returns a way to stop. */
-  onChange(listener: (session: Session | null) => void): () => void
+  onChange(listener: SessionListener): () => void
   signIn(email: string, password: string): Promise<void>
   signUp(email: string, password: string, returnTo: string): Promise<'signed_in' | 'confirm_email'>
   sendReset(email: string): Promise<void>
@@ -40,7 +43,9 @@ export function safePath(path: string | null): string {
   if (!path?.startsWith('/')) return '/'
   try {
     const url = new URL(path, APP)
-    return url.origin === APP ? url.pathname + url.search : '/'
+    const inside = url.pathname + url.search
+    // "/.//x" becomes "//x", which is another website.
+    return url.origin === APP && !inside.startsWith('//') ? inside : '/'
   } catch {
     return '/'
   }

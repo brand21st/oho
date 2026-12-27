@@ -1,10 +1,16 @@
-import { type AuthClient, AuthError, MIN_PASSWORD, type Session } from './types'
+import {
+  type AuthClient,
+  AuthError,
+  MIN_PASSWORD,
+  type Session,
+  type SessionListener,
+} from './types'
 
 const KEY = 'easybook.development-session'
 
 /** For work on this computer: any password works. The API refuses it in production. */
 export function developmentAuth(): AuthClient {
-  const listeners = new Set<(session: Session | null) => void>()
+  const listeners = new Set<SessionListener>()
 
   function read(): Session | null {
     try {
@@ -16,10 +22,11 @@ export function developmentAuth(): AuthClient {
       return null
     }
   }
-  function changed() {
+  function tell(listener: SessionListener) {
     const session = read()
-    for (const listener of listeners) listener(session)
+    listener(session, !session && localStorage.getItem(KEY) !== null)
   }
+  const changed = () => listeners.forEach(tell)
   async function signIn(email: string, password: string) {
     if (password.length < MIN_PASSWORD) throw new AuthError('wrong_details')
     const response = await fetch('/api/dev/sign-in', {
@@ -38,7 +45,7 @@ export function developmentAuth(): AuthClient {
     session: async () => read(),
     onChange(listener) {
       const onStorage = (event: StorageEvent) => {
-        if (event.key === KEY || event.key === null) listener(read())
+        if (event.key === KEY || event.key === null) tell(listener)
       }
       listeners.add(listener)
       window.addEventListener('storage', onStorage)

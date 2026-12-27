@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, freshEmail, newHotel, newOwner, PASSWORD, signIn } from './helpers'
+import {
+  checkPage,
+  freshEmail,
+  newHotel,
+  newOwner,
+  PASSWORD,
+  panel,
+  signIn,
+  space,
+} from './helpers'
 
 test('signing up leads to setup, and signing out leaves nothing behind', async ({ page }) => {
   await page.goto('/sign-up')
@@ -105,4 +114,27 @@ test('pages cannot be framed or found by search engines', async ({ request }) =>
   expect(headers['x-frame-options']).toBe('DENY')
   expect(headers['referrer-policy']).toBe('no-referrer')
   expect(headers['x-robots-tag']).toBe('noindex')
+})
+
+test('when the sign-in runs out, typed text stays and can be saved', async ({ page, context }) => {
+  const { email, propertyId } = await newHotel(page)
+  await page.goto(`/app/${propertyId}/photos?space=new`)
+  const name = panel(page).getByLabel('Name of the space')
+  await name.fill('Pool deck')
+  const other = await context.newPage()
+  await other.goto('/sign-in')
+  await other.evaluate(() => {
+    const key = 'easybook.development-session'
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
+    const expiresAt = new Date(0).toISOString()
+    localStorage.setItem(key, JSON.stringify({ ...saved, expiresAt }))
+  })
+  await panel(page).getByRole('button', { name: 'Save' }).click()
+  await expect(panel(page).getByRole('alert')).toContainText('Sign in again')
+  await expect(name).toHaveValue('Pool deck')
+  await other.goto('/sign-in')
+  await signIn(other, email)
+  await expect(other.getByRole('heading', { name: 'Rooms & prices' })).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Save' }).click()
+  await expect(space(page, 'Pool deck')).toBeVisible()
 })

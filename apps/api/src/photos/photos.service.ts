@@ -147,6 +147,8 @@ export class PhotosService {
     const keys = await this.change(actor, async (tx) => {
       const { propertyId } = await this.photo(tx, actor, photoId)
       await lockProperty(tx, propertyId)
+      // The worker may be saving the finished photo right now, and then its file has to go as well.
+      await tx.select().from(propertyPhotos).where(eq(propertyPhotos.id, photoId)).for('update')
       const photo = await this.photo(tx, actor, photoId)
       const { status } = await this.property(tx, actor, propertyId)
       const { photos } = await this.read(tx, propertyId)
