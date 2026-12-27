@@ -41,7 +41,7 @@
 | `fast_pace` | Sold is above usual by at least 1 room and at least 20% of rooms | +7% |
 | `nearly_full` | At least 3 rooms, 80% or more sold but not full, 3 or more days left | +5% |
 | `holiday` | Holiday, 7 to 90 days left | +5% |
-| `missed_searches` | 3 or more searches in 14 days found no room for that night | +3% |
+| `missed_searches` | In 14 days, `demand_misses` with reason `sold_out` and a stay covering that night have a total `count` of 3 or more | +3% |
 | `slow_pace` | Sold is below usual by at least 1 room and at least 20% of rooms, 21 days or fewer left | -7% |
 | `late_empty` | 25% or less sold, 7 days or fewer left, not a holiday | -8% |
 

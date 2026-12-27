@@ -82,12 +82,12 @@ Stage 2 onward stays as designed: completing bookings inside WhatsApp, Flutter a
 
 - `/` is now the guest landing page and `/stays` the results page, with filters, sorting and counts. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
 - Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
-- Migrations up to `0007_stay_dates.sql` are taken, so Part 3's becomes `0008` and later parts move on too. It extends the `property_photos` table that already exists.
+- Migrations up to `0007_stay_dates.sql` are taken, `0008` is used by the photo tour and `0009` by missed searches, so Part 3's becomes `0010` and later parts move on too. It extends the `property_photos` table that already exists.
 - Stays can be browsed by category. A category is an amenity from `STAY_CATEGORIES`, so owners need no extra setting.
 - "Tonight's offer" is a date price at least 5% below that weekday's usual price, while a room is free. Owners set it with the date prices of Part 1; there is no separate discount to build.
 - Search by dates uses `listing_stay` in the database: price order and extra guests as in Part 1 Task 2, minimum nights, and one unit free on every night. It does not move other bookings to make space, so Task 7 may find a room where the search shows none, but never the other way round. Keep the two in step.
 - Pricing advice (Part 10) can suggest cuts that qualify as "Tonight's offer". Client decision on 2026-12-27: tell the owner before Apply; the cut can still appear as an offer.
-- **Before real guests use the stays pages,** record searches that found no room: `DemandService.recordMiss` and `demand_misses` from Part 3 Task 4. This history cannot be recovered later. Count a miss when a guest checks dates on one stay's own page, not for every full stay left out of a results page, which would inflate demand.
+- Searches that found no room are recorded in `demand_misses` (`DemandService`, migration `0009`) when a guest checks dates on one stay's own page. Results pages add nothing, because every full stay they leave out would inflate demand. Each visitor's search counts once a day, and nothing about the visitor is stored. Owner websites (Part 3 Task 4) reuse it.
 - "Trending" is the four most viewed stays of the last 7 days, counted once per visitor and day, with at least 20 views.
 - `pnpm dev` starts everything locally and `pnpm seed` adds 24 demo stays.
 

@@ -227,12 +227,12 @@ routeHost(host: string, path: string, siteDomain: string): { kind: 'marketing' |
 - Produces:
   - `GET /api/public/properties/:slug/calendar?listingId&month=YYYY-MM` → `{ night, available, fromPaise }[]`, `no-store`
   - `GET /api/public/properties/:slug/from-prices` → `{ listingId, fromPaise }[]`, the lowest base, weekend or date price in the next 60 days, `no-store`
-  - `DemandService.recordMiss(tenantId, propertyId, i: { checkIn: LocalDate; checkOut: LocalDate; adults: number; children: number; reason: 'sold_out' | 'min_nights' | 'too_many_guests' }): Promise<void>`
-  - `demand_misses`: unique `(property_id, searched_on, check_in, check_out, adults, children, reason)` plus `count`
+  - Already built for the stays pages, so reuse it: `DemandService.record(slug, dates, rooms, visitor)` in `apps/api/src/stays/demand.service.ts`. Pass adults plus children as `guests`.
+  - Already built in `0009_demand_misses.sql`: `demand_misses`, unique `(property_id, searched_on, check_in, check_out, guests, reason)` plus `count`
   - Search values in the URL: `in`, `out`, `adults`, `children`, `rooms`
 
 - [ ] **Step 1: Write the failing tests.**
-  - A search with no free room adds one miss; repeating it raises `count`. A search with a free room adds none.
+  - A search with no free room adds one miss. The same visitor repeating it that day adds nothing; another visitor raises `count`. A search with a free room adds none.
   - The table has no IP, phone, name or session column. A failed write never breaks the search.
   - The calendar matches `AvailabilityService.search` for each single night in a seeded month. It covers at most 500 days ahead.
   - Browser: picking dates updates the URL and the total without a reload. Back restores the previous search.

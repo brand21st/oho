@@ -6,6 +6,7 @@ import type { ApiConfig } from './common/config.js'
 import { ErrorFilter } from './common/error.filter.js'
 import { HealthController } from './common/health.controller.js'
 import { type AppOptions, CoreModule } from './core.module.js'
+import { DemandService } from './stays/demand.service.js'
 import { StaysController } from './stays/stays.controller.js'
 import { StaysService } from './stays/stays.service.js'
 
@@ -16,7 +17,7 @@ class ApiModule {
       module: ApiModule,
       imports: [CoreModule.register(config, options)],
       controllers: [HealthController, StaysController],
-      providers: [StaysService],
+      providers: [StaysService, DemandService],
     }
   }
 }

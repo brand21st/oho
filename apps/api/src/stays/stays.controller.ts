@@ -9,6 +9,7 @@ import { Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } fr
 import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { ZodPipe } from '../common/zod.pipe.js'
+import { DemandService } from './demand.service.js'
 import type { StayFilters } from './stay-filters.js'
 import { type StayDates, type StaySearch, StaysService } from './stays.service.js'
 
@@ -69,9 +70,15 @@ const filterSchema = datedSearchSchema.omit({ kind: true, category: true }).exte
 type FilterQuery = Omit<StaySearch, 'kind' | 'category'> & StayFilters & { page: number }
 const filters = new ZodPipe<FilterQuery>(filterSchema)
 
+/** Only ever hashed, to count each visitor once a day. */
+const visitorOf = (request: FastifyRequest) => `${request.ip}/${request.headers['user-agent']}`
+
 @Controller('api/public/stays')
 export class StaysController {
-  constructor(@Inject(StaysService) private readonly stays: StaysService) {}
+  constructor(
+    @Inject(StaysService) private readonly stays: StaysService,
+    @Inject(DemandService) private readonly demand: DemandService,
+  ) {}
 
   @Get()
   list(@Query(search) query: StaySearch) {
@@ -96,13 +103,19 @@ export class StaysController {
 
   @Get(':slug/prices')
   @Header('cache-control', 'no-store')
-  roomPrices(@Param('slug') slug: string, @Query(dates) query: StayDates) {
-    return this.stays.roomPrices(slug, query)
+  async roomPrices(
+    @Param('slug') slug: string,
+    @Query(dates) query: StayDates,
+    @Req() request: FastifyRequest,
+  ) {
+    const rooms = await this.stays.roomPrices(slug, query)
+    await this.demand.record(slug, query, rooms, visitorOf(request))
+    return rooms
   }
 
   @Post(':slug/views')
   @HttpCode(204)
   async countView(@Param('slug') slug: string, @Req() request: FastifyRequest) {
-    await this.stays.countView(slug, `${request.ip}/${request.headers['user-agent']}`)
+    await this.stays.countView(slug, visitorOf(request))
   }
 }
