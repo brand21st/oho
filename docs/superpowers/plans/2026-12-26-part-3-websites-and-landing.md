@@ -151,6 +151,8 @@ test('content rules', () => {
 
 ### Task 2: Photos
 
+> **Replaced** by [owner photos](2026-12-28-owner-photos.md), which is built. Skip this task; owner websites use the photos and spaces from there.
+
 **Files:**
 - Create: `apps/api/src/sites/{photos.service,photo.processor}.ts`, test images in `apps/api/test/fixtures/photos/`
 - Modify: `packages/db/migrations/0003_sites.sql`, `apps/api/src/sites/sites.controller.ts`, `apps/api/src/worker.ts`

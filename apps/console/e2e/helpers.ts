@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import type { Me } from '@easybook/contracts/console'
-import { expect, type Page } from '@playwright/test'
+import { expect, type FileChooser, type Page } from '@playwright/test'
+import { picture } from '../../api/test/pictures'
 
 export const PASSWORD = 'a long password'
 export const freshEmail = () => `owner-${randomUUID().slice(0, 8)}@example.com`
@@ -102,3 +103,57 @@ export async function newHotel(
 /** The work of EasyBook's team. */
 export const publish = (page: Page, propertyId: string) =>
   page.request.post(`http://127.0.0.1:4111/publish/${propertyId}`)
+
+export const next = (page: Page) => page.getByRole('button', { name: 'Continue' }).click()
+export const step = (page: Page, name: string) =>
+  expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
+
+/** The first step of setup. */
+export async function contact(page: Page) {
+  await page.getByLabel('Business name').fill('Lake Stays')
+  await page.getByLabel('Your name').fill('Asha')
+  await page.getByLabel('Your mobile number').fill('98765 43210')
+  await next(page)
+  await step(page, 'Your property')
+}
+/** The second step of setup. */
+export async function property(page: Page, name: string, kind: string) {
+  await page.getByLabel('Name of the property').fill(name)
+  await page.getByRole('radio', { name: kind }).check()
+  await page.getByLabel('Street address').fill('4 Lake Road')
+  await page.getByLabel('Town or city').fill('Munnar')
+  await page.getByLabel('State').selectOption('Kerala')
+  await page.getByLabel('PIN code').fill('685612')
+  const phone = page.getByLabel('Phone number of the property')
+  await expect(phone).toHaveAccessibleDescription(/^Guests will see this number on EasyBook/)
+  await phone.fill('9876500000')
+  await next(page)
+  await step(page, 'Rooms')
+}
+
+export const file = async (name: string) => ({
+  name,
+  mimeType: 'image/jpeg',
+  buffer: await picture(640, 480),
+})
+export const panel = (page: Page) => page.getByRole('dialog')
+export const space = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+
+export async function addSpace(page: Page, name: string, isIdea = false) {
+  await page.getByRole('link', { name: 'Add space' }).click()
+  if (isIdea) await panel(page).getByRole('button', { name, exact: true }).click()
+  else await panel(page).getByLabel('Name of the space').fill(name)
+  await panel(page).getByRole('button', { name: 'Save' }).click()
+  await expect(space(page, name)).toBeVisible()
+  await expect(panel(page)).toBeHidden()
+}
+/** Chooses files after pressing this button. */
+export async function choose(
+  page: Page,
+  button: string,
+  files: Parameters<FileChooser['setFiles']>[0],
+) {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: button, exact: true }).click()
+  await (await chooser).setFiles(files)
+}

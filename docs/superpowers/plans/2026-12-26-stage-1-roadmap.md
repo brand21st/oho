@@ -119,7 +119,7 @@ The [dashboards design](../specs/2026-12-27-dashboards-design.md) splits Parts 2
 
 - `/` is now the guest landing page and `/stays` the results page, with filters, sorting and counts. EasyBook's page for owners (Part 3) moves to `/for-hotels`.
 - Part 1 Task 5 (database) is done. The API app, settings, errors and health check from Task 6 are done too; check the code before starting the rest of Task 6.
-- Migrations up to `0007_stay_dates.sql` are taken, `0008` is used by the photo tour and `0009` by missed searches, so Part 3's becomes `0010` and later parts move on too. It extends the `property_photos` table that already exists.
+- Migrations up to `0007_stay_dates.sql` are taken, `0008` is used by the photo tour and `0009` by missed searches, `0010` by owner photos and `0011` by the start of the owner app, so Part 3's becomes `0012` and later parts move on too. It extends the `property_photos` table that already exists.
 - Stays can be browsed by category. A category is an amenity from `STAY_CATEGORIES`, so owners need no extra setting.
 - "Tonight's offer" is a date price at least 5% below that weekday's usual price, while a room is free. Owners set it with the date prices of Part 1; there is no separate discount to build.
 - Search by dates uses `listing_stay` in the database: price order and extra guests as in Part 1 Task 2, minimum nights, and one unit free on every night. It does not move other bookings to make space, so Task 7 may find a room where the search shows none, but never the other way round. Keep the two in step.
@@ -141,3 +141,13 @@ The [dashboards design](../specs/2026-12-27-dashboards-design.md) splits Parts 2
 | Meta Tech Provider approval; check whether the WACRM Meta app already has it and may be used for EasyBook | Part 8 |
 | **By 31 December 2026:** if WACRM or another app already uses WhatsApp with an Indian billing account, check in Meta Billing Hub that every account is in INR. Meta says it stops delivering messages for eligible accounts that are not | Existing WhatsApp apps |
 | OpenAI developer account with verified identity | Part 11 |
+
+## Owner app and photos, moved forward from Parts 2 and 3
+
+Built on branch `owner-photos` from [dashboards, step 1](2026-12-27-dashboards-step-1-start.md) (Tasks 1, 2, 3, 5, 6 and 8) and [owner photos](2026-12-28-owner-photos.md).
+
+- `apps/console` has sign-up, sign-in, setup, Rooms & prices and Photos. `pnpm dev` starts it on port 3001.
+- Still open from dashboards step 1: invitations and Team, Housekeeping, Settings.
+- Development sign-in works only with `DEV_SIGN_IN=1` and never in production. A live site needs Supabase, with "Confirm email" switched on: the email in the sign-in is trusted.
+- Photos are kept on the computer in development and in Supabase Storage on a live site. See [photo storage](../../photo-storage.md). Neither Supabase sign-in nor storage has been tried on a real project yet.
+- Part 3 Task 2 (Photos) is replaced by this.

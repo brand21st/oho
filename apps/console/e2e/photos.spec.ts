@@ -1,16 +1,8 @@
 import type { PhotoBoard } from '@easybook/contracts/photos'
-import { expect, type FileChooser, type Page, test } from '@playwright/test'
-import { picture } from '../../api/test/pictures'
-import { ask, checkPage, newHotel, publish } from './helpers'
+import { expect, type Page, test } from '@playwright/test'
+import { addSpace, ask, checkPage, choose, file, newHotel, panel, publish, space } from './helpers'
 
-const file = async (name: string) => ({
-  name,
-  mimeType: 'image/jpeg',
-  buffer: await picture(640, 480),
-})
 const three = () => Promise.all(['1.jpg', '2.jpg', '3.jpg'].map(file))
-const panel = (page: Page) => page.getByRole('dialog')
-const space = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 const photos = (page: Page, name: string) =>
   space(page, name).getByRole('link', { name: /^Photo \d/ })
 const ready = (page: Page, name: string) => space(page, name).locator('a img')
@@ -23,20 +15,6 @@ async function open(page: Page) {
   await expect(page.getByRole('heading', { name: 'Photos', exact: true })).toBeVisible()
   return hotel
 }
-async function addSpace(page: Page, name: string, isIdea = false) {
-  await page.getByRole('link', { name: 'Add space' }).click()
-  if (isIdea) await panel(page).getByRole('button', { name, exact: true }).click()
-  else await panel(page).getByLabel('Name of the space').fill(name)
-  await panel(page).getByRole('button', { name: 'Save' }).click()
-  await expect(space(page, name)).toBeVisible()
-  await expect(panel(page)).toBeHidden()
-}
-async function choose(page: Page, button: string, files: Parameters<FileChooser['setFiles']>[0]) {
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: button, exact: true }).click()
-  await (await chooser).setFiles(files)
-}
-
 test('photos are added to spaces and sorted with buttons only', async ({ page }) => {
   const { propertyId } = await open(page)
   await expect(page.getByRole('heading', { name: 'Add your first photos' })).toBeVisible()

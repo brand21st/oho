@@ -1,31 +1,17 @@
 import type { Me, OwnerProperty } from '@easybook/contracts/console'
 import { expect, type Page, test } from '@playwright/test'
-import { ask, checkPage, newHotel, newOwner, signIn } from './helpers'
+import {
+  ask,
+  checkPage,
+  contact,
+  newHotel,
+  newOwner,
+  next,
+  property,
+  signIn,
+  step,
+} from './helpers'
 
-const next = (page: Page) => page.getByRole('button', { name: 'Continue' }).click()
-const step = (page: Page, name: string) =>
-  expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
-
-async function contact(page: Page) {
-  await page.getByLabel('Business name').fill('Lake Stays')
-  await page.getByLabel('Your name').fill('Asha')
-  await page.getByLabel('Your mobile number').fill('98765 43210')
-  await next(page)
-  await step(page, 'Your property')
-}
-async function property(page: Page, name: string, kind: string) {
-  await page.getByLabel('Name of the property').fill(name)
-  await page.getByRole('radio', { name: kind }).check()
-  await page.getByLabel('Street address').fill('4 Lake Road')
-  await page.getByLabel('Town or city').fill('Munnar')
-  await page.getByLabel('State').selectOption('Kerala')
-  await page.getByLabel('PIN code').fill('685612')
-  const phone = page.getByLabel('Phone number of the property')
-  await expect(phone).toHaveAccessibleDescription(/^Guests will see this number on EasyBook/)
-  await phone.fill('9876500000')
-  await next(page)
-  await step(page, 'Rooms')
-}
 const saved = async (page: Page) => {
   const me = await ask<Me>(page, 'GET', 'me')
   const id = me.businesses[0]?.properties[0]?.id
