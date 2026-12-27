@@ -4,6 +4,7 @@ import {
   AppError,
   type DatedPrice,
   isStaySlug,
+  type PhotoSpace,
   type PropertyKind,
   type RoomPrice,
   STAYS_PER_PAGE,
@@ -28,6 +29,7 @@ import { countOptions, matches, type StayFilters, sortStays } from './stay-filte
 import { StaysCache } from './stays.cache.js'
 
 const LIST_LIMIT = 60 // for the home page; the results page has pages of its own
+const CARD_PHOTOS = 5
 
 /** Both dates or neither. Prices and rooms are then those of that stay. */
 export interface StayDates {
@@ -122,7 +124,13 @@ export class StaysService {
 
   async detail(slug: string): Promise<StayDetail> {
     if (!isStaySlug(slug)) throw notFound()
-    const [row, rooms] = await Promise.all([this.stay(slug), this.rooms(slug)])
+    const [row, rooms, spaces] = await Promise.all([
+      this.stay(slug),
+      this.rooms(slug),
+      this.db.execute<PhotoSpace & Record<string, unknown>>(
+        sql`select * from public_stay_spaces(${slug})`,
+      ),
+    ])
     return {
       ...toSummary(row),
       description: row.description,
@@ -136,6 +144,7 @@ export class StaysService {
         maxAdults: room.max_adults,
         maxChildren: room.max_children,
       })),
+      spaces: [...spaces],
     }
   }
 
@@ -290,7 +299,13 @@ function toPrices(row: PriceColumns): { fromPaise: number; tonight: TonightOffer
 }
 
 function toCard(row: SearchRow): StayCard {
-  return { ...toSummary(row), trending: row.trending, hasOffer: row.offer_paise !== null }
+  const stay = toSummary(row)
+  return {
+    ...stay,
+    photos: stay.photos.slice(0, CARD_PHOTOS),
+    trending: row.trending,
+    hasOffer: row.offer_paise !== null,
+  }
 }
 
 function toSummary(row: CardRow): StaySummary {

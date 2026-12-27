@@ -179,7 +179,12 @@
     "soonBody": "You can check dates and prices for now. Booking is on the way.",
     "photos": "See all {count} photos",
     "photosTitle": "Photos of {name}",
-    "closePhotos": "Close photos",
+    "photosBack": "Back to {name}",
+    "spaces": "Spaces",
+    "morePhotos": "Additional photos",
+    "allPhotos": "All photos",
+    "share": "Share",
+    "shared": "Link copied",
     "noRoom": "No room fits these dates and guests",
     "seeRooms": "See rooms",
     "plan": "Price, dates and guests"

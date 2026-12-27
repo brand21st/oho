@@ -8,6 +8,7 @@ export {
   type FilterCounts,
   isStaySlug,
   MAX_SEARCH_GUESTS,
+  type PhotoSpace,
   PROPERTY_KINDS,
   type PropertyKind,
   type RoomPrice,

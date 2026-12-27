@@ -93,6 +93,18 @@ export const propertyPhotos = pgTable('property_photos', {
   width: integer('width').notNull(),
   height: integer('height').notNull(),
   position: integer('position').notNull(),
+  spaceId: uuid('space_id'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const photoSpaces = pgTable('photo_spaces', {
+  id: id(),
+  tenantId: tenantId(),
+  propertyId: uuid('property_id').notNull(),
+  name: text('name').notNull(),
+  details: text('details').notNull().default(''),
+  position: integer('position').notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })

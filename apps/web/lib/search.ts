@@ -121,6 +121,10 @@ export const stayPath = (
   { guests, checkIn, checkOut }: Partial<Pick<Search, 'guests' | 'checkIn' | 'checkOut'>>,
 ) => `/stays/${slug}${searchQuery({ guests, checkIn, checkOut })}`
 
+/** All photos of a stay. Dates and guests come along, so the way back keeps them. */
+export const photosPath = (slug: string, search: Parameters<typeof stayPath>[1]) =>
+  stayPath(`${slug}/photos`, search)
+
 /** The chosen dates of a search, if there are any. */
 export const searchDates = ({ checkIn, checkOut }: Search) =>
   checkIn && checkOut ? { checkIn, checkOut } : null

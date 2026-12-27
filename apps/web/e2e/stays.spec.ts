@@ -90,15 +90,16 @@ test('photos on a card can be changed', async ({ page, isMobile }) => {
   await expect(card.getByRole('img').nth(1)).toBeInViewport({ ratio: 0.9 })
 })
 
-for (const path of ['/', '/stays', '/stays/the-blue-house-wayanad']) {
+for (const path of [
+  '/',
+  '/stays',
+  '/stays/the-blue-house-wayanad',
+  '/stays/the-blue-house-wayanad/photos',
+]) {
   test(`${path} meets the page basics`, async ({ page }) => {
     await page.goto(path)
-    await expect(
-      page
-        .getByText(/From ₹/)
-        .filter({ visible: true })
-        .first(),
-    ).toBeVisible()
+    const price = page.getByText(/From ₹/).filter({ visible: true })
+    if (!path.endsWith('/photos')) await expect(price.first()).toBeVisible()
     await expect(page.locator('h1')).toHaveCount(1)
     expect(await page.locator('img:not([alt]), article img[alt=""]').count()).toBe(0)
     const overflow = await page.evaluate(
