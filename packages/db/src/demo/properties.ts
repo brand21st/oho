@@ -612,23 +612,72 @@ export const DEMO_OWNERS: DemoOwner[] = [
   },
 ]
 
-export const DEMO_ROOM_PHOTOS = [
-  { file: 'room-warm-lamps', alt: 'Bedroom with a large bed and two warm lamps' },
-  { file: 'room-white-oak', alt: 'White bedroom with an oak bedside table' },
-  { file: 'room-patterned-wall', alt: 'Bed in front of a patterned wall beside a bright window' },
-  { file: 'room-globe-light', alt: 'Bed with white pillows under a round hanging light' },
-  { file: 'room-cane-headboard', alt: 'Bed with a cane headboard and dark cushions' },
-  { file: 'room-bright-window', alt: 'Simple bedroom with a wooden headboard and daylight' },
-  { file: 'room-dark-wall', alt: 'Bed against a dark wall with full-length curtains' },
-  { file: 'room-tall-window', alt: 'Bed with a tall buttoned headboard beside a window' },
+/** The spaces that the photos of every demo property are sorted into, in the order shown. */
+export const DEMO_SPACES = {
+  bedroom: { name: 'Bedrooms', details: 'Bed linen · Extra pillows · Reading lamps' },
+  sitting: { name: 'Sitting corner', details: 'Armchair · Reading lamp' },
+  veranda: { name: 'Veranda', details: 'Outdoor chairs and table · Shade all day' },
+  garden: { name: 'Garden', details: 'Hammock · Places to sit' },
+  outside: { name: 'Outside', details: '' },
+}
+interface DemoPhoto {
+  file: string
+  alt: string
+  space?: keyof typeof DEMO_SPACES
+}
+export const DEMO_ROOM_PHOTOS: DemoPhoto[] = [
+  { file: 'room-warm-lamps', alt: 'Bedroom with a large bed and two warm lamps', space: 'bedroom' },
+  { file: 'room-white-oak', alt: 'White bedroom with an oak bedside table', space: 'bedroom' },
+  {
+    file: 'room-patterned-wall',
+    alt: 'Bed in front of a patterned wall beside a bright window',
+    space: 'bedroom',
+  },
+  {
+    file: 'room-globe-light',
+    alt: 'Bed with white pillows under a round hanging light',
+    space: 'bedroom',
+  },
+  {
+    file: 'room-cane-headboard',
+    alt: 'Bed with a cane headboard and dark cushions',
+    space: 'bedroom',
+  },
+  {
+    file: 'room-bright-window',
+    alt: 'Simple bedroom with a wooden headboard and daylight',
+    space: 'bedroom',
+  },
+  {
+    file: 'room-dark-wall',
+    alt: 'Bed against a dark wall with full-length curtains',
+    space: 'bedroom',
+  },
+  {
+    file: 'room-tall-window',
+    alt: 'Bed with a tall buttoned headboard beside a window',
+    space: 'bedroom',
+  },
 ]
-export const DEMO_SHARED_PHOTOS = [
-  { file: 'common-reading-chair', alt: 'Armchair and reading lamp in a corner' },
-  { file: 'common-wicker-balcony', alt: 'Two wicker chairs on a balcony facing trees' },
-  { file: 'common-carved-door', alt: 'Long wooden table on a veranda with a carved door' },
+export const DEMO_SHARED_PHOTOS: DemoPhoto[] = [
+  { file: 'common-reading-chair', alt: 'Armchair and reading lamp in a corner', space: 'sitting' },
+  {
+    file: 'common-wicker-balcony',
+    alt: 'Two wicker chairs on a balcony facing trees',
+    space: 'veranda',
+  },
+  {
+    file: 'common-carved-door',
+    alt: 'Long wooden table on a veranda with a carved door',
+    space: 'veranda',
+  },
   { file: 'common-bamboo-garden', alt: 'Bamboo railing and potted plants beside a room' },
-  { file: 'common-wicker-porch', alt: 'Wicker chairs on a shaded porch' },
-  { file: 'common-palm-hammock', alt: 'Hammock among palm leaves on a terrace' },
-  { file: 'common-patio-swing', alt: 'Garden patio with cushioned chairs and a hammock' },
-  { file: 'common-garden-walk', alt: 'Covered timber walkway beside a garden' },
+  { file: 'common-wicker-porch', alt: 'Wicker chairs on a shaded porch', space: 'veranda' },
+  { file: 'common-palm-hammock', alt: 'Hammock among palm leaves on a terrace', space: 'garden' },
+  {
+    file: 'common-patio-swing',
+    alt: 'Garden patio with cushioned chairs and a hammock',
+    space: 'garden',
+  },
+  { file: 'common-garden-walk', alt: 'Covered timber walkway beside a garden', space: 'garden' },
 ]

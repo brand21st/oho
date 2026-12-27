@@ -51,6 +51,14 @@ export interface StayPhoto {
   height: number
 }
 
+/** Part of a property that has photos of its own, named by the owner. */
+export interface PhotoSpace {
+  name: string
+  details: string
+  /** Places in the stay's `photos`, from 0. */
+  photos: number[]
+}
+
 /** What a card and a stay's own page both show. */
 export interface StaySummary {
   slug: string
@@ -100,6 +108,8 @@ export interface StayDetail extends StaySummary {
   checkInTime: string
   checkOutTime: string
   rooms: StayRoom[]
+  /** Photos in no space are left out here. */
+  spaces: PhotoSpace[]
 }
 
 /** Tonight's price where it is at least 5% below the usual one and a room is free. */
