@@ -170,3 +170,17 @@ async function written(hotel: TestHotel) {
     events: events.map((e) => e.type),
   }
 }
+
+test('the history says that the phone changed, but not the number', async () => {
+  const hotel = await empty()
+  const { status } = await app.send('PATCH', `/api/properties/${hotel.propertyId}`, {
+    token: hotel.ownerToken,
+    body: { phoneE164: '98765 43210', city: 'Munnar' },
+  })
+  expect(status).toBe(200)
+  const rows = await app.db.owner
+    .select()
+    .from(schema.auditLog)
+    .where(eq(schema.auditLog.entityId, hotel.propertyId))
+  expect(rows.at(-1)?.data).toEqual({ city: 'Munnar', phoneE164: 'changed' })
+})

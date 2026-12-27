@@ -106,7 +106,9 @@ export class PropertiesService {
         .set({ ...input, updatedAt: this.clock.now() })
         .where(eq(properties.id, propertyId))
         .returning()
-      await this.record(tx, actor, propertyId, 'property.update', 'property', propertyId, input)
+      // Phone numbers stay out of the history.
+      const data = input.phoneE164 ? { ...input, phoneE164: 'changed' } : input
+      await this.record(tx, actor, propertyId, 'property.update', 'property', propertyId, data)
       return propertyView(row as Property)
     })
   }
