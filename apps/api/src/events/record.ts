@@ -23,7 +23,7 @@ interface Change {
   /** Null when EasyBook or a guest did it. */
   actorUserId: string | null
   action: string
-  entityType: 'property' | 'unit' | 'listing' | 'booking' | 'unit_block'
+  entityType: 'property' | 'unit' | 'listing' | 'booking' | 'unit_block' | 'photo' | 'photo_space'
   entityId: string
   data?: Record<string, unknown>
   event: ChangeEvent

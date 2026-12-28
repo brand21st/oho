@@ -9,6 +9,16 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./console": {
+      "@easybook/source": "./src/console.ts",
+      "types": "./dist/console.d.ts",
+      "default": "./dist/console.js"
+    },
+    "./photos": {
+      "@easybook/source": "./src/photos.ts",
+      "types": "./dist/photos.d.ts",
+      "default": "./dist/photos.js"
+    },
     "./schemas": {
       "@easybook/source": "./src/schemas.ts",
       "types": "./dist/schemas.d.ts",

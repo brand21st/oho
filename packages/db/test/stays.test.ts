@@ -84,6 +84,16 @@ test('the demo has 24 stays: 8 of each kind and 2 in each of 12 places', async (
   expect(new Set(Object.values(tally('city')))).toEqual(new Set([2]))
   expect(new Set(all.map((s) => s.photos[0]?.path)).size, 'every cover is different').toBe(24)
   for (const stay of all) for (const photo of stay.photos) expect(photo.alt).not.toBe('')
+  const house = all.find((stay) => stay.slug === 'the-blue-house-wayanad')
+  expect(house?.photos.slice(0, 5).map((photo) => photo.path)).toEqual(
+    [
+      'wayanad-blue-house',
+      'room-white-oak',
+      'common-bamboo-garden',
+      'room-cane-headboard',
+      'common-palm-hammock',
+    ].map((file) => `/demo/${file}.jpg`),
+  )
 })
 
 test('seeding again keeps the same rows', async () => {

@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import { startLocalDatabase } from '../packages/db/src/dev-server.js'
 import { LOCAL_DB } from '../packages/db/src/local.js'
 
-// Starts everything for local work: Postgres, API, worker and website. Ctrl+C stops it all.
+// Starts everything for local work: Postgres, API, worker, website and the hotels' console. Ctrl+C stops it all.
 
 const root = join(import.meta.dirname, '..')
 const webPort = Number(process.env.WEB_PORT || 3000)
+const consolePort = Number(process.env.CONSOLE_PORT || 3001)
 const apiPort = Number(process.env.PORT || 4000)
 
 const isOpen = (port: number) =>
@@ -21,6 +22,7 @@ for (const [name, port] of [
   ['The database', LOCAL_DB.port],
   ['The API', apiPort],
   ['The website', webPort],
+  ['The console', consolePort],
 ] as const) {
   if (await isOpen(port)) {
     console.error(`${name} needs port ${port}, but another program is using it.`)
@@ -32,7 +34,7 @@ if (!process.env.REDIS_URL && !(await isOpen(6379))) {
   process.exit(1)
 }
 
-// The website reads the compiled output of these packages.
+// The website and the console read the compiled output of these packages.
 for (const name of ['contracts', 'domain']) {
   execFileSync(
     process.execPath,
@@ -77,11 +79,20 @@ async function stop(code: number) {
 process.once('SIGINT', () => stop(0)).once('SIGTERM', () => stop(0))
 
 const typescript = ['--watch', '--import', 'tsx', '--conditions=@easybook/source']
-start('apps/api', [...typescript, 'src/main.ts'], { PORT: String(apiPort) })
+start('apps/api', [...typescript, 'src/main.ts'], {
+  PORT: String(apiPort),
+  DEV_SIGN_IN: '1',
+})
 start('apps/api', [...typescript, 'src/worker.ts'])
 start('apps/web', ['node_modules/next/dist/bin/next', 'dev', '--port', String(webPort)], {
   API_URL: `http://127.0.0.1:${apiPort}`,
 })
+start('apps/console', ['node_modules/next/dist/bin/next', 'dev', '--port', String(consolePort)], {
+  API_URL: `http://127.0.0.1:${apiPort}`,
+  NEXT_PUBLIC_DEV_SIGN_IN: '1',
+  WEB_URL: `http://localhost:${webPort}`,
+})
+console.log(`For hotels: http://localhost:${consolePort}`)
 console.log(
   `Website: http://localhost:${webPort}   First time? Run "pnpm seed" in another terminal.`,
 )

@@ -108,6 +108,7 @@ async function seedProperty(
       height: 1067,
       position,
       spaceId: photo.space ? spaceId(photo.space) : null,
+      mainPosition: position < 5 ? position : null,
     })),
   )
 

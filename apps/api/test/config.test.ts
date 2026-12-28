@@ -8,6 +8,8 @@ const production = {
   SUPABASE_JWKS_URL: 'https://x/jwks',
   SUPABASE_ISSUER: 'https://x',
   BOOKING_TOKEN_SECRET: 'a-long-random-value-made-for-this-test',
+  SUPABASE_URL: 'https://x',
+  SUPABASE_SERVICE_KEY: 'service-key',
 }
 
 test('an empty HOST keeps the API on this computer only', () => {
@@ -27,4 +29,21 @@ test('production refuses a short booking secret', () => {
   expect(() => readConfig({ ...production, BOOKING_TOKEN_SECRET: 'short' })).toThrow(
     'BOOKING_TOKEN_SECRET',
   )
+})
+
+test('photos stay on this computer only in development', () => {
+  expect(readConfig({}).photoStore.kind).toBe('local')
+  expect(readConfig(production).photoStore).toMatchObject({ kind: 'supabase', url: 'https://x' })
+  expect(() => readConfig({ ...production, PHOTO_STORE: 'local' })).toThrow('PHOTO_STORE')
+  expect(() => readConfig({ PHOTO_STORE: 'supabase' })).toThrow('SUPABASE_URL')
+  expect(() => readConfig({ PHOTO_STORE: 'elsewhere' })).toThrow('PHOTO_STORE')
+})
+
+test('development sign-in never runs in production, or where others can reach it', () => {
+  expect(readConfig({}).devSignIn).toBe(false)
+  expect(readConfig({ DEV_SIGN_IN: '1' }).devSignIn).toBe(true)
+  expect(() => readConfig({ ...production, DEV_SIGN_IN: '1' })).toThrow(
+    'DEV_SIGN_IN is not allowed in production',
+  )
+  expect(() => readConfig({ DEV_SIGN_IN: '1', HOST: '0.0.0.0' })).toThrow('DEV_SIGN_IN')
 })

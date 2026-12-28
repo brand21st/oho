@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { AppError } from '@easybook/contracts'
+import { AppError, can } from '@easybook/contracts'
 import type {
   CreateListing,
   CreateProperty,
@@ -13,7 +13,7 @@ import type {
 import { type Db, lockProperty, schema, type Tx, withTenant } from '@easybook/db'
 import { indiaToday } from '@easybook/domain'
 import { Inject, Injectable } from '@nestjs/common'
-import { and, asc, eq, gte, inArray, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lte, or, type SQL, sql } from 'drizzle-orm'
 import { CLOCK, type Clock } from '../common/clock.js'
 import { DB } from '../common/database.js'
 import { pgError } from '../common/pg-error.js'
@@ -21,7 +21,7 @@ import { type ChangeEvent, recordChange } from '../events/record.js'
 import { type Actor, assertPropertyAccess, notFound } from '../identity/actor.js'
 
 const { properties, units, listings, listingUnits, ratePlans, rateOverrides } = schema
-const { bookings, bookingUnits, unitNights, unitBlocks } = schema
+const { bookings, bookingUnits, unitNights, unitBlocks, taxSlabs } = schema
 
 type Property = typeof properties.$inferSelect
 type Unit = typeof units.$inferSelect
@@ -49,6 +49,7 @@ export class PropertiesService {
       throw new AppError('FORBIDDEN', 'Only someone with access to every property can add one')
     }
     return this.change(actor, async (tx) => {
+      if (input.gstRegistered) await this.assertGstRates(tx)
       const { slug, ...rest } = input
       const wanted = slug ?? slugFrom(input.name)
       const attempts = slug ? [slug] : [wanted, ...[1, 2, 3].map(() => `${wanted}-${suffix()}`)]
@@ -71,25 +72,26 @@ export class PropertiesService {
   detail(actor: Actor, propertyId: string) {
     return withTenant(this.db, actor.tenantId, async (tx) => {
       const property = await this.property(tx, actor, propertyId)
-      const rooms = await tx
-        .select()
-        .from(units)
-        .where(eq(units.propertyId, propertyId))
-        .orderBy(asc(units.name))
+      const rooms = await tx.select().from(units).where(eq(units.propertyId, propertyId))
       const types = await tx
         .select({ id: listings.id })
         .from(listings)
         .where(eq(listings.propertyId, propertyId))
+      const views = await this.listingViews(
+        tx,
+        inArray(
+          listings.id,
+          types.map((l) => l.id),
+        ),
+      )
       return {
         ...propertyView(property),
-        units: rooms.map(unitView),
-        listings: await this.listingViews(
-          tx,
-          inArray(
-            listings.id,
-            types.map((l) => l.id),
-          ),
-        ),
+        gstRatesReady: await this.gstRatesReady(tx),
+        units: rooms.sort(byRoomName).map(unitView),
+        // Housekeeping works with rooms, not with prices.
+        listings: can(actor.role, 'calendar.view')
+          ? views
+          : views.map(({ rates, ...view }) => view),
       }
     })
   }
@@ -97,13 +99,16 @@ export class PropertiesService {
   update(actor: Actor, propertyId: string, input: UpdateProperty) {
     return this.change(actor, async (tx) => {
       await lockProperty(tx, propertyId)
-      await this.property(tx, actor, propertyId)
+      const { gstRegistered } = await this.property(tx, actor, propertyId)
+      if (input.gstRegistered && !gstRegistered) await this.assertGstRates(tx)
       const [row] = await tx
         .update(properties)
         .set({ ...input, updatedAt: this.clock.now() })
         .where(eq(properties.id, propertyId))
         .returning()
-      await this.record(tx, actor, propertyId, 'property.update', 'property', propertyId, input)
+      // Phone numbers stay out of the history.
+      const data = input.phoneE164 ? { ...input, phoneE164: 'changed' } : input
+      await this.record(tx, actor, propertyId, 'property.update', 'property', propertyId, data)
       return propertyView(row as Property)
     })
   }
@@ -262,6 +267,22 @@ export class PropertiesService {
     })
   }
 
+  private async gstRatesReady(tx: Tx): Promise<boolean> {
+    const rows = await tx
+      .select({ id: taxSlabs.id })
+      .from(taxSlabs)
+      .where(lte(taxSlabs.effectiveFrom, indiaToday(this.clock.now())))
+      .limit(1)
+    return rows.length > 0
+  }
+
+  /** Without a rate, the booking engine refuses every booking of a registered hotel. */
+  private async assertGstRates(tx: Tx): Promise<void> {
+    if (!(await this.gstRatesReady(tx))) {
+      throw new AppError('TAX_NOT_CONFIGURED', 'EasyBook is still setting up GST rates')
+    }
+  }
+
   private async change<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise<T> {
     try {
       return await withTenant(this.db, actor.tenantId, work)
@@ -380,7 +401,7 @@ export class PropertiesService {
     return view
   }
 
-  private async listingViews(tx: Tx, which: SQL) {
+  async listingViews(tx: Tx, which: SQL) {
     const rows = await tx
       .select({ listing: listings, rates: ratePlans })
       .from(listings)
@@ -415,6 +436,11 @@ export class PropertiesService {
 
 const invalid = (field: string, message: string) =>
   new AppError('VALIDATION_FAILED', 'Check the highlighted values', [{ field, message }])
+
+const roomNames = new Intl.Collator('en', { numeric: true })
+/** As people count: 2, 10, 101, A2, A10. */
+export const byRoomName = (a: { name: string }, b: { name: string }) =>
+  roomNames.compare(a.name, b.name)
 
 const suffix = () => randomBytes(3).toString('hex')
 
